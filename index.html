@@ -20,7 +20,8 @@
     </div>
     <h1>Välkommen!</h1>
     <p class="lead">
-      Logga in med din engångskod för att starta utbildningen "Bli en säkrare förare i trafiken".
+      Logga in med din engångskod för att starta utbildningen
+      <strong>"Bli en säkrare förare i trafiken"</strong>.
       Utbildningen tar cirka 20 minuter.
     </p>
 
@@ -35,7 +36,7 @@
       </div>
       <div class="form-group">
         <label for="lf-code">Engångskod</label>
-        <input id="lf-code" type="text" placeholder="6-siffrig kod" maxlength="12" required>
+        <input id="lf-code" type="text" placeholder="T.ex. WTW2026" maxlength="12" required>
       </div>
       <button type="submit" class="btn btn-primary btn-lg btn-block">
         Starta utbildning
@@ -44,44 +45,72 @@
 
     <div class="hint">
       <strong>Demo-tips:</strong> Använd valfri kod (t.ex. <strong>WTW2026</strong>) för att starta.
-      I prototypen sparas all statistik lokalt i din webbläsare.
+      Dina framsteg sparas lokalt i webbläsaren.
     </div>
   </div>
 </div>
 
-<!-- ============ APP VIEW ============ -->
-<div id="view-app" class="app hidden">
-  <aside class="sidebar">
-    <div class="sidebar-head">
-      <div class="sidebar-brand">
-        <div class="logo-mark">W</div>
-        <div class="sidebar-brand-text">
-          WTW | Willis
-          <small>Premium Motor Academy</small>
-        </div>
-      </div>
-      <div class="progress-block">
-        <div class="progress-label">
-          <span id="progress-text">0% slutfört</span>
-          <span id="progress-count">0 / 8</span>
-        </div>
-        <div class="progress-bar"><div id="progress-fill" style="width:0%"></div></div>
+<!-- ============ APP VIEW (linear) ============ -->
+<div id="view-app" class="app-linear hidden">
+
+  <!-- Top navigation bar -->
+  <header class="linear-nav">
+    <div class="nav-left">
+      <div class="nav-brand">
+        <div class="logo-mark logo-mark--sm">W</div>
+        <span class="nav-brand-text">WTW Premium Motor</span>
       </div>
     </div>
 
-    <div class="sidebar-section">
-      <div class="sidebar-section-title">Bli en säkrare förare</div>
-      <ul class="module-list" id="module-list"></ul>
+    <!-- Road / progress strip -->
+    <div class="road-strip" id="road-strip" aria-label="Kursframsteg">
+      <div class="road-track">
+        <div class="road-fill" id="road-fill"></div>
+        <div class="road-markers" id="road-markers"></div>
+        <div class="road-car" id="road-car" aria-hidden="true">🚗</div>
+      </div>
+      <div class="road-label" id="road-label">0% slutfört</div>
     </div>
 
-    <div class="sidebar-footer">
-      <span id="user-greeting">Inloggad</span>
-      <button id="btn-logout">Logga ut</button>
+    <div class="nav-right">
+      <button class="btn-modules" id="btn-modules" aria-label="Visa modulöversikt">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <rect x="1" y="3" width="16" height="2" rx="1" fill="currentColor"/>
+          <rect x="1" y="8" width="16" height="2" rx="1" fill="currentColor"/>
+          <rect x="1" y="13" width="16" height="2" rx="1" fill="currentColor"/>
+        </svg>
+        Modulöversikt
+      </button>
+      <span class="nav-user" id="nav-user"></span>
+      <button class="btn-link" id="btn-logout">Logga ut</button>
     </div>
-  </aside>
+  </header>
 
-  <main class="main" id="main-content"></main>
+  <!-- Main content area (paginated steps) -->
+  <main class="linear-main" id="main-content" tabindex="-1"></main>
+
+  <!-- Bottom action bar -->
+  <footer class="linear-footer">
+    <button class="btn btn-ghost" id="btn-back" aria-label="Föregående steg">
+      ← Tillbaka
+    </button>
+    <div class="footer-center" id="footer-step-indicator"></div>
+    <button class="btn btn-primary" id="btn-continue" disabled>
+      Fortsätt →
+    </button>
+  </footer>
+
 </div>
+
+<!-- ============ MODULES SIDE PANEL ============ -->
+<div class="panel-overlay" id="panel-overlay" aria-hidden="true"></div>
+<aside class="modules-panel" id="modules-panel" aria-label="Modulöversikt" aria-hidden="true">
+  <div class="panel-head">
+    <h2 class="panel-title">Modulöversikt</h2>
+    <button class="panel-close" id="btn-close-panel" aria-label="Stäng panel">✕</button>
+  </div>
+  <ul class="panel-module-list" id="panel-module-list"></ul>
+</aside>
 
 <!-- ============ ADMIN VIEW ============ -->
 <div id="view-admin" class="hidden">
@@ -111,7 +140,6 @@
       </div>
     </div>
   </div>
-
   <div id="admin-dashboard" class="hidden"></div>
 </div>
 
