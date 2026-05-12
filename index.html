@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WTW Premium Motor – Skadeförebyggande utbildning</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ============ LOGIN VIEW ============ -->
+<div id="view-login" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-mark">W</div>
+      <div class="login-brand">
+        WTW Premium Motor
+        <small>Skadeförebyggande utbildning</small>
+      </div>
+    </div>
+    <h1>Välkommen!</h1>
+    <p class="lead">
+      Logga in med din engångskod för att starta utbildningen "Bli en säkrare förare i trafiken".
+      Utbildningen tar cirka 20 minuter.
+    </p>
+
+    <form id="login-form" autocomplete="off">
+      <div class="form-group">
+        <label for="lf-name">Namn</label>
+        <input id="lf-name" type="text" placeholder="För- och efternamn" required>
+      </div>
+      <div class="form-group">
+        <label for="lf-company">Företag</label>
+        <input id="lf-company" type="text" placeholder="Företagsnamn" required>
+      </div>
+      <div class="form-group">
+        <label for="lf-code">Engångskod</label>
+        <input id="lf-code" type="text" placeholder="6-siffrig kod" maxlength="12" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-block">
+        Starta utbildning
+      </button>
+    </form>
+
+    <div class="hint">
+      <strong>Demo-tips:</strong> Använd valfri kod (t.ex. <strong>WTW2026</strong>) för att starta.
+      I prototypen sparas all statistik lokalt i din webbläsare.
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP VIEW ============ -->
+<div id="view-app" class="app hidden">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-brand">
+        <div class="logo-mark">W</div>
+        <div class="sidebar-brand-text">
+          WTW | Willis
+          <small>Premium Motor Academy</small>
+        </div>
+      </div>
+      <div class="progress-block">
+        <div class="progress-label">
+          <span id="progress-text">0% slutfört</span>
+          <span id="progress-count">0 / 8</span>
+        </div>
+        <div class="progress-bar"><div id="progress-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Bli en säkrare förare</div>
+      <ul class="module-list" id="module-list"></ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <span id="user-greeting">Inloggad</span>
+      <button id="btn-logout">Logga ut</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main-content"></main>
+</div>
+
+<!-- ============ ADMIN VIEW ============ -->
+<div id="view-admin" class="hidden">
+  <div class="login-wrap" id="admin-login">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-mark">W</div>
+        <div class="login-brand">
+          Administratörsåtkomst
+          <small>WTW Premium Motor – Statistik</small>
+        </div>
+      </div>
+      <h1>Admin-inloggning</h1>
+      <p class="lead">
+        Detta område är endast för WTW-administratörer.
+        Ange administratörslösenord för att se statistik från utbildningen.
+      </p>
+      <form id="admin-login-form">
+        <div class="form-group">
+          <label for="adm-pw">Lösenord</label>
+          <input id="adm-pw" type="password" placeholder="Administratörslösenord" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Logga in</button>
+      </form>
+      <div class="hint">
+        <strong>Demo-tips:</strong> Lösenordet i prototypen är <strong>wtw-admin</strong>.
+      </div>
+    </div>
+  </div>
+
+  <div id="admin-dashboard" class="hidden"></div>
+</div>
+
+<script src="data/course.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
