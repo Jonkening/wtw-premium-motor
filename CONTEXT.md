@@ -19,9 +19,10 @@ Teknisk referens för Claude och framtida bidragsgivare. Uppdatera detta dokumen
 ```
 wtw-premium-motor/
 ├── index.html        HTML-skelett: login-vy, linjär app-vy, admin-vy
-├── styles.css        Allt CSS – WTW-variabler, linjär layout, steg-komponenter
+├── styles.css        Allt CSS – WTW-variabler, linjär layout, steg-komponenter, företagsbranding
 ├── script.js         All applogik – state, routing, rendering, admin, CSV-export
 ├── data/
+│   ├── companies.js  COMPANIES-konstanten – företagsregister med engångskoder och branding
 │   └── course.js     COURSE-konstanten – 10 moduler med alla steg och innehåll
 ├── assets/           Bilder och videor (se filnamn i course.js, alla är platshållare)
 ├── README.md         Enkel driftsättningsguide
@@ -34,6 +35,7 @@ wtw-premium-motor/
 |-----|--------|
 | `index.html` | HTML-struktur för tre vyer + road-progress-strip + modules-panel |
 | `styles.css` | Designsystem med CSS-variabler, linjär layout, alla steg-komponenter |
+| `data/companies.js` | Definierar `const COMPANIES` – företagsregister: koder → branding |
 | `data/course.js` | Definierar `const COURSE` – ändra här för att redigera kursinnehåll |
 | `script.js` | State (localStorage), routing, rendering av alla stegtyper, admin, CSV |
 | `assets/` | Mediafiler – namn matchar `videoSrc`/`poster` i `course.js` |
@@ -74,20 +76,26 @@ wtw_motor_training_v1
 {
   user: {           // null om ej inloggad
     name:      string,
-    company:   string,
-    code:      string,
-    startedAt: number  // Date.now()
+    company:   string,       // visningsnamn från COMPANIES[code].name
+    companyId: string,       // stabilt id, t.ex. 'volvo' – används i admin-filter
+    code:      string,       // engångskoden (uppercase)
+    startedAt: number        // Date.now()
   },
   pos: {            // aktuell position i kursen
     m: number,      // modul-index (0-baserat)
     s: number       // steg-index inom modulen (0-baserat)
   },
   done: number[],   // flat-index-lista på avklarade steg
-  attempts: [       // alla interaktiva svar
+  attempts: [       // alla interaktiva svar (aktuell session)
     { fi: number, correct: boolean, ts: number }
   ],
   sessions: [       // genomförda sessioner (sparas vid completion)
-    { name, company, code, startedAt, completedAt, score, stepsTotal, stepsDone }
+    {
+      name, company, companyId, code,
+      startedAt, completedAt,
+      score, stepsTotal, stepsDone,
+      attempts: [{ fi, correct, ts }]   // snapshot för per-företag frågeanalys
+    }
   ]
 }
 ```
@@ -103,6 +111,47 @@ Används för `STATE.done`-listan, road-car-position och admin-statistik.
 - `?admin=1` i URL → admin-vy (lösenord: `wtw-admin`)
 - `STATE.user !== null` → app-vy
 - annars → login-vy
+
+---
+
+## 4b. Företagsregister (B2B-modellen)
+
+Hela affärsmodellen bygger på att varje kund (företag) får en eller flera **engångskoder**. Koden ger åtkomst till kursen och driver branding + per-företag statistik.
+
+**Grunden levereras med endast WTW-basen** (`WTW2026`, `base: true`). Basen renderas med standard-WTW-utseendet: lowercase `wtw`-wordmark i login/start/header och **ingen** "för [Företag]"-rad. Kundföretag läggs till per kund (utelämna `base` så att kundbranding och "för [Företag]" aktiveras) – se mallen i `data/companies.js`.
+
+### Lägga till en ny kund
+Editera `data/companies.js` och lägg till en ny nyckel:
+
+```js
+'NYTTAB2026': {
+  id: 'nyttab',                              // stabilt id, används i statistik
+  name: 'Nytt AB',                           // visningsnamn
+  welcome: 'Välkommen Nytt AB-medarbetare!', // visas på login efter giltig kod
+  logoText: 'N',                             // initial i logobadge
+  tagline: 'Säkrare körning för Nytt AB',
+  contractStart: '2026-04-01',
+  contractEnd:   '2027-03-31',
+  seats: 150                                 // antal anställda i avtalet (för nyttjandegrad)
+}
+```
+
+### Login-flöde
+1. Användaren skriver koden i `#lf-code`.
+2. `lookupCompany(code)` slår upp i COMPANIES (case-insensitive, trimmad).
+3. Vid giltig kod: branding swappas in (logo, welcome-meddelande, och för kundföretag "för [Företag]" i headern) och Continue-knappen aktiveras när namn också finns. För WTW-basen visas standard-WTW-utseendet utan "för"-rad.
+4. Vid ogiltig kod: rött felmeddelande, knappen disabled.
+
+### Branding-applikation
+- `renderBrandLogo(target, company, size)` – renderar logon. Base/null → `wtw`-wordmark (nav-variant vid `size:'sm'`); kund → `logoHtml` / `logoImg` / `logoText`-badge.
+- `applyHeaderBrand(companyId)` – uppdaterar nav-logo + "för [Företag]" (visas **ej** för `base`).
+- Båda tar gracefully höjd för att company kan vara null.
+
+### Per-företag statistik
+- Varje session sparas med `companyId` så admin kan filtrera
+- Admin-dashboard har en select-dropdown `#adm-filter` för att växla mellan företag
+- CSV-export respekterar filtret – filnamn blir `wtw-statistik-{companyId}.csv`
+- Sessioner sparar en snapshot av `attempts` för per-företag frågeanalys
 
 ---
 
@@ -150,18 +199,68 @@ const COURSE = [
 
 ### Stegtyper
 
-#### `video`
+#### `video` (även rena lässteg)
 ```js
 {
-  type:       'video',
-  heading:    string,
-  videoSrc:   string,   // 'assets/x.mp4'
-  poster:     string,   // 'assets/x.jpg'
-  duration:   string,   // '2:15'
-  suggestion: string,   // bildförslag för videoproduktion
-  manus:      string[]  // berättartext, en mening per element
+  type:         'video',
+  heading:      string,
+  videoSrc:     string,  // valfri – 'assets/x.mp4'. Spelas tyst i loop som bakgrund.
+  audioSrc:     string,  // valfri – 'assets/audio/x.mp3'. Berättarröst som styr captions.
+  audioDuration: number, // valfri – fallback-längd om metadata saknas.
+  lockPlayback: true,    // valfri – låst uppspelning: inga kontroller, ingen paus/spolning.
+  videoCaptions: true,   // valfri – captions från videons tid (när ljud SAKNAS).
+  suggestion:   string,  // bildförslag (visas bara om varken video, ljud eller manus finns)
+  manus:        [        // innehållsblock – läsbar text, ELLER captions om audioSrc/videoCaptions
+    { title: 'Modulrubrik', t: 0 },     // { title } → titel-caption (Playfair + korall) / .reading-title
+    { t: 4.4, text: 'Stycketext …' },   // { text, t } → bröd-caption som börjar vid sekund t
+    'Stycketext …',                      // sträng    → <p class="reading-p"> (eller caption utan tajming)
+    { h: 'Underrubrik' },                // { h }     → <h3 class="reading-subhead"> / titel-caption
+    { list: ['punkt', '…'] },            // { list }  → <ul class="reading-list">
+    { reveal: { … } }                    // interaktiv punktlista – se nedan
+  ]
 }
 ```
+**Två lägen för manuset** (styrs i `renderVideo`):
+- **Lästext** (standard): saknas både `audioSrc` och `videoCaptions` visas `manus`
+  som läsbar text under videon.
+- **Captions** (när `audioSrc` finns, eller `videoCaptions: true`): `manus` visas
+  som textremsor i intervall ovanpå videon. `{ title }`/`{ h }` blir distinkta
+  titel-captions, stycken blir bröd-captions. **Med `audioSrc`** synkas remsorna
+  mot ljudspåret – ge varje block `t: <sekunder>` (= när det börjar talas) för exakt
+  matchning; annars fördelas de proportionellt mot textlängd. **Utan ljud**
+  (`videoCaptions`) drivs de av en intern timer i läsbar takt; klicka på videon för
+  att pausa/återuppta.
+- **`lockPlayback: true`** (för ljudsteg): ljudelementet får inga kontroller och är
+  dolt – ingen paus/spolning. Spelas i ett svep; om webbläsaren blockerar autoplay
+  visas en engångsknapp (`.video-play-gate`) som bara startar uppspelningen.
+
+Exempel i drift: **Modul 1 (Introduktion)** har `audioSrc: 'assets/audio/intro.mp3'`
+(~83 s), `lockPlayback: true` och `t`-tajmade captions.
+
+#### `reveal`-block (interaktiv punktlista)
+
+Ersätter ett `{ list }`-block med en klickbar variant: en SVG-illustration av
+förarmiljön (vindruta, väg, instrumentbräda, ratt, infotainmentskärm, kaffekopp)
+med numrerade "ledtråds"-cirklar. Varje siffra avslöjar sin punkt vid klick och
+läses upp via webbläsarens talsyntes (Web Speech API, `sv-SE` – kräver **inga**
+separata ljudfiler). Lässteget är **gate:at** – `Fortsätt` aktiveras först när alla
+punkter avslöjats. Vid återbesök (steget redan klart) visas alla punkter direkt.
+
+```js
+{ reveal: {
+  hint: 'Klicka på siffrorna …',        // valfri instruktionstext
+  points: [
+    { x: 44, y: 68,                       // x/y i % av scenen (var cirkeln placeras)
+      icon: '🗺️', title: 'Kort rubrik',  // valfria
+      text: 'Hela punkttexten som läses upp.' }
+  ]
+} }
+```
+
+Rendering: `renderRevealScene()` + `buildCockpitSVG()` + `buildRevealCard()` i
+`script.js`; CSS under "Interactive reveal scene" i `styles.css`. Gating sköts av
+`stepHasReveal()` (i `renderVideo` och `updateFooter`). Talsyntesen avgränsas av
+`supportsSpeech()`/`speakText()` och degraderar tyst om API:t saknas.
 
 #### `truefalse`
 ```js
@@ -170,9 +269,15 @@ const COURSE = [
   heading:   string,
   statement: string,
   correct:   boolean,
-  fb:        string     // förklarande feedback
+  fb:        string     // förklarande feedback (samma text oavsett svar)
 }
 ```
+
+> **Feedback-rubrik vs. text:** `showFeedback()` sätter själv rubriken
+> ("Rätt!" / "Inte helt rätt.") utifrån **användarens** svar. Feedback-texterna
+> får gärna inledas med ett domslutsord ("Rätt.", "Fel.", "Nej." …) – `stripVerdict()`
+> tar bort det inledande ordet så att en rätt-markerad ruta aldrig visar "Fel. …"
+> (och tvärtom). För `truefalse` visas samma `fb` oavsett svar; rubriken bär rätt/fel.
 
 #### `quiz`
 ```js
@@ -218,34 +323,46 @@ const COURSE = [
 
 | # | ID | Titel | Steg | Typer |
 |---|-----|-------|------|-------|
-| 1 | intro | Introduktion | 3 | video, truefalse×2 |
-| 2 | hastighet | Hastighet och reaktionstid | 3 | video, quiz×2 |
-| 3 | fordon-distraktioner | Fordon och distraktioner | 3 | video, scenario, quiz |
-| 4 | eco-driving | Eco-driving | 2 | video, dragdrop |
-| 5 | vid-olycka | Vid olycka | 3 | video, scenario, quiz |
-| 6 | viltolyckor | Viltolyckor | 3 | video, scenario, quiz |
-| 7 | glasskador | Glasskador | 3 | video, quiz, truefalse |
-| 8 | stoldskador | Stöldskador | 3 | video, dragdrop, truefalse |
-| 9 | vinter | Vinterväglag | 3 | video, dragdrop, quiz |
-| 10 | brand | Brandskyddskontroll | 3 | video, quiz, truefalse |
+| 1 | intro | Introduktion | 3 | video, truefalse, quiz |
+| 2 | grundlaggande | Grundläggande trafiksäkerhet | 5 | video, truefalse, quiz, scenario×2 |
+| 3 | eco-driving | Eco-driving | 3 | video, dragdrop, truefalse |
+| 4 | vid-olycka | Vid olycka | 4 | video, scenario, quiz, truefalse |
+| 5 | viltolyckor | Viltolyckor | 4 | video, scenario, quiz, truefalse |
+| 6 | glasskador | Glasskador | 4 | video, quiz, scenario, truefalse |
+| 7 | stoldskador | Stöldskador | 3 | video, dragdrop, truefalse |
+| 8 | vinter | Vinterväglag | 3 | video, dragdrop, truefalse |
+| 9 | sammanfattning | Sammanfattning | 3 | video, quiz, truefalse |
 
-**Totalt:** 29 steg
+**Totalt:** 9 moduler, 32 steg. Innehållet följer manuset
+"Manus – digital motorutbildning" (Introduktion + Avsnitt 1–8). Varje modul
+inleds med ett lässteg ur manuset, följt av interaktiva moment vars innehåll
+är förankrat i samma manustext.
 
 ---
 
 ## 9. Admin-dashboard
 
 - URL: `?admin=1` → admin-inloggning → lösenord `wtw-admin`
-- Visar: genomförda sessioner, frågeanalys per steg, totalt resultat
-- CSV-export: laddar ner `wtw-statistik.csv` med alla sessioner
+- Filter-dropdown: visa alla företag eller ett specifikt
+- Sektioner:
+  - **Topp-stats:** sessioner, snittresultat, frågesvar, andel rätt (alla respekterar filtret)
+  - **Kundföretag-tabell:** översikt av alla kunder med nyttjandegrad (sessioner / platser) och snittresultat. "Visa"-knapp filtrerar på företaget.
+  - **Genomförda sessioner:** lista per filter (namn, företag, kod, slutförd, resultat)
+  - **Frågeanalys:** per-steg svar och andel rätt – grunden för det vi säljer tillbaka till kund
+- CSV-export: laddar ner `wtw-statistik-{filter}.csv` (alla eller per företag)
 - Rensa data: raderar `localStorage`-nyckeln
 
 ---
 
 ## 10. Kända begränsningar och TODO
 
-- [ ] Riktiga videofiler saknas – video-steget visar platshållare med manus-text
-- [ ] Bilder saknas i `assets/` – bildnamnen finns i `course.js`
+- [ ] Video finns för intro, olycka, vilt och glas; övriga moduler är rena lässteg (text utan bakgrundsvideo)
+- [x] **Modul 1 (Introduktion)** har fått ny berättarröst: `assets/audio/intro.mp3`
+  (~83 s, inspelad mot nuvarande manus) är kopplad via `audioSrc` + `lockPlayback`
+  med `t`-tajmade captions.
+- [ ] `del 1–8.mp3` i `assets/audio/` är fortfarande **inte kopplade** – de lästes in
+  från det gamla manuset och matchar inte nuvarande text. Övriga moduler får ny
+  berättarröst en i taget (samma upplägg som introt) när nytt ljud spelats in.
 - [ ] Engångskoder valideras inte mot backend – valfri kod accepteras
 - [ ] localStorage-data delas inte mellan enheter
 - [ ] Drag-och-släpp på touch-skärmar fungerar via klick-fallback (inte native touch-drag)

@@ -51,10 +51,15 @@ function progressPct() {
 // ─── Views ────────────────────────────────────────────────────
 
 const views = {
-  login: document.getElementById('view-login'),
-  app:   document.getElementById('view-app'),
-  admin: document.getElementById('view-admin')
+  login:       document.getElementById('view-login'),
+  start:       document.getElementById('view-start'),
+  welcomeback: document.getElementById('view-welcomeback'),
+  app:         document.getElementById('view-app'),
+  admin:       document.getElementById('view-admin')
 };
+
+// True bara för första route-anropet efter att sidan laddats om
+let isInitialLoad = true;
 
 function showView(name) {
   Object.values(views).forEach(v => v.classList.add('hidden'));
@@ -70,8 +75,19 @@ function route() {
     return;
   }
   if (STATE.user) {
-    showView('app');
-    renderApp();
+    if (!STATE.user.acknowledgedStart) {
+      showView('start');
+      renderStartView();
+    } else if (isInitialLoad && STATE.done.length > 0) {
+      // Återbesökare med befintliga framsteg → visa "välkommen tillbaka"
+      isInitialLoad = false;
+      showView('welcomeback');
+      renderWelcomeBack();
+    } else {
+      isInitialLoad = false;
+      showView('app');
+      renderApp();
+    }
   } else {
     showView('login');
   }
@@ -79,17 +95,150 @@ function route() {
 
 // ─── Login ────────────────────────────────────────────────────
 
+const lfCode   = document.getElementById('lf-code');
+const lfName   = document.getElementById('lf-name');
+const lfSubmit = document.getElementById('lf-submit');
+const lfStatus = document.getElementById('lf-code-status');
+
+function refreshLoginState() {
+  const company = lookupCompany(lfCode.value);
+  const hasName = lfName.value.trim().length > 0;
+
+  if (lfCode.value.trim().length === 0) {
+    lfStatus.textContent = '';
+    lfStatus.className = 'code-status';
+  } else if (company) {
+    lfStatus.textContent = '✓ Giltig kod';
+    lfStatus.className = 'code-status ok';
+  } else {
+    lfStatus.textContent = '✗ Ogiltig kod. Kontrollera koden från din arbetsgivare.';
+    lfStatus.className = 'code-status err';
+  }
+
+  lfSubmit.disabled = !(company && hasName);
+}
+
+lfCode.addEventListener('input', refreshLoginState);
+lfName.addEventListener('input', refreshLoginState);
+
 document.getElementById('login-form').addEventListener('submit', e => {
   e.preventDefault();
-  const name    = document.getElementById('lf-name').value.trim();
-  const company = document.getElementById('lf-company').value.trim();
-  const code    = document.getElementById('lf-code').value.trim().toUpperCase();
-  if (!name || !company || !code) return;
-  STATE.user = { name, company, code, startedAt: Date.now() };
+  const name    = lfName.value.trim();
+  const code    = lfCode.value.trim().toUpperCase();
+  const company = lookupCompany(code);
+  if (!name || !company) return;
+
+  STATE.user = {
+    name,
+    company:          company.name,
+    companyId:        company.id,
+    code,
+    startedAt:        Date.now(),
+    acknowledgedStart: false
+  };
+  saveState();
+  showView('start');
+  renderStartView();
+});
+
+// ─── Start view (post-login welcome) ──────────────────────────
+
+function renderStartView() {
+  const company = companyById(STATE.user.companyId);
+  if (!company) return;
+
+  renderBrandLogo(document.getElementById('start-logo'), company, 'large');
+  document.getElementById('start-title').textContent = 'Välkommen ' + STATE.user.name.split(' ')[0] + '!';
+  document.getElementById('start-welcome').textContent = company.welcome || '';
+}
+
+document.getElementById('btn-start-course').addEventListener('click', () => {
+  STATE.user.acknowledgedStart = true;
   saveState();
   showView('app');
   renderApp();
 });
+
+document.getElementById('btn-start-logout').addEventListener('click', () => {
+  STATE.user = null;
+  saveState();
+  lfCode.value = '';
+  lfName.value = '';
+  refreshLoginState();
+  showView('login');
+});
+
+// ─── Welcome back view (returning user with progress) ─────────
+
+function renderWelcomeBack() {
+  const company = companyById(STATE.user.companyId);
+  renderBrandLogo(document.getElementById('wb-logo'), company, 'large');
+
+  const firstName = STATE.user.name.split(' ')[0];
+  document.getElementById('wb-title').textContent = 'Välkommen tillbaka, ' + firstName + '!';
+
+  const total  = totalSteps();
+  const done   = STATE.done.length;
+  const pct    = Math.round((done / total) * 100);
+  const mod    = COURSE[Math.min(STATE.pos.m, COURSE.length - 1)];
+  const modNr  = Math.min(STATE.pos.m, COURSE.length - 1) + 1;
+
+  document.getElementById('wb-status').textContent =
+    `Du är på modul ${modNr} av ${COURSE.length} – ${mod.title}. Du har slutfört ${done} av ${total} steg.`;
+
+  document.getElementById('wb-progress-fill').style.width = pct + '%';
+  document.getElementById('wb-progress-text').textContent = pct + '% slutfört';
+}
+
+document.getElementById('btn-wb-continue').addEventListener('click', () => {
+  showView('app');
+  renderApp();
+});
+
+document.getElementById('btn-wb-restart').addEventListener('click', () => {
+  if (!confirm('Vill du verkligen börja om från början? Dina nuvarande framsteg raderas.')) return;
+  STATE.pos = { m: 0, s: 0 };
+  STATE.done = [];
+  STATE.attempts = [];
+  STATE.user.startedAt = Date.now();
+  saveState();
+  showView('app');
+  renderApp();
+});
+
+document.getElementById('btn-wb-logout').addEventListener('click', () => {
+  STATE.user = null;
+  saveState();
+  lfCode.value = '';
+  lfName.value = '';
+  refreshLoginState();
+  showView('login');
+});
+
+// ─── Brand logo helper (shared by header + start view) ────────
+
+function renderBrandLogo(target, company, size /* 'sm' | 'large' */) {
+  if (!target) return;
+  // WTW-basen (och utloggat läge) → standard "wtw"-wordmark
+  if (!company || company.base) {
+    const navCls = size === 'sm' ? ' wtw-wordmark--nav' : '';
+    target.innerHTML = `<div class="wtw-wordmark${navCls}">wtw</div>`;
+    target.classList.add('has-wordmark');
+    return;
+  }
+  if (company.logoHtml) {
+    target.innerHTML = company.logoHtml;
+    target.classList.add('has-wordmark');
+  } else if (company.logoImg) {
+    target.innerHTML = `<img src="${company.logoImg}" alt="${company.name}">`;
+    target.classList.add('has-wordmark');
+  } else {
+    const cls = size === 'large' ? 'logo-mark' : 'logo-mark logo-mark--sm';
+    const text = company.logoText || company.name.charAt(0);
+    target.innerHTML = `<div class="${cls}">${text}</div>`;
+    target.classList.remove('has-wordmark');
+  }
+}
 
 // ─── Logout ───────────────────────────────────────────────────
 
@@ -103,12 +252,31 @@ document.getElementById('btn-logout').addEventListener('click', () => {
 // ─── App render ───────────────────────────────────────────────
 
 function renderApp() {
-  const { name } = STATE.user;
+  const { name, companyId } = STATE.user;
   document.getElementById('nav-user').textContent = name;
+  applyHeaderBrand(companyId);
+  document.querySelector('.linear-footer')?.classList.remove('hidden');
   renderRoad();
   renderCurrentStep();
   renderPanelList();
   updateFooter();
+}
+
+function applyHeaderBrand(companyId) {
+  const company = companyId ? companyById(companyId) : null;
+  const logo    = document.getElementById('nav-brand-logo');
+  const client  = document.getElementById('nav-brand-client');
+
+  renderBrandLogo(logo, company, 'sm');
+
+  // "för [Företag]" visas bara för riktiga kundföretag, inte WTW-basen
+  if (company && !company.base) {
+    client.textContent = 'för ' + company.name;
+    client.classList.add('visible');
+  } else {
+    client.textContent = '';
+    client.classList.remove('visible');
+  }
 }
 
 // ─── Road progress ────────────────────────────────────────────
@@ -150,6 +318,13 @@ function renderRoad() {
 
 // ─── Step rendering ───────────────────────────────────────────
 
+// Internal caption interval (video-driven manus captions). Only one step is
+// ever on screen, so a single timer handle is enough; cleared on step teardown.
+let _captionTimer = null;
+function stopCaptionTimer() {
+  if (_captionTimer) { clearTimeout(_captionTimer); _captionTimer = null; }
+}
+
 function renderCurrentStep() {
   const { m, s } = STATE.pos;
   if (m >= COURSE.length) { renderCompletion(); return; }
@@ -157,6 +332,11 @@ function renderCurrentStep() {
   const step = mod.steps[s];
   const main = document.getElementById('main-content');
 
+  // Stop any media / caption timer still running from a previous step
+  stopCaptionTimer();
+  main.querySelectorAll('audio, video').forEach(el => {
+    try { el.pause(); el.currentTime = 0; } catch (_) {}
+  });
   main.innerHTML = '';
 
   const card = document.createElement('div');
@@ -203,53 +383,442 @@ function renderStepBody(step, container, mIdx, sIdx) {
 function renderVideo(step, container, mIdx, sIdx) {
   const fi = flatIdx(mIdx, sIdx);
   const alreadyDone = STATE.done.includes(fi);
+  const hasAudio = !!step.audioSrc;
+  const hasVideo = !!step.videoSrc;
 
-  // Player
-  const player = document.createElement('div');
-  player.className = 'video-player';
-  player.innerHTML = `
-    <div class="video-placeholder-text">
-      <div class="video-play-btn" aria-label="Spela video">
-        <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-          <path d="M7 4L18 11L7 18V4Z" fill="white"/>
-        </svg>
-      </div>
-      <span>Videoplats: ${step.videoSrc}</span>
-    </div>
-    ${step.duration ? `<div class="video-duration">${step.duration}</div>` : ''}
-  `;
-  container.appendChild(player);
+  // Normalize manus into typed blocks:
+  //   string / { text } → paragraph, { h } → subheading, { list } → bullet list
+  const blocks = (step.manus || []).map(item => {
+    if (typeof item === 'string') return { type: 'p', text: item };
+    if (item.h)      return { type: 'h', text: item.h };
+    if (item.title)  return { type: 'title', text: item.title, t: item.t };
+    if (item.reveal) return { type: 'reveal', data: item.reveal };
+    if (item.list)   return { type: 'list', items: item.list };
+    return { type: 'p', text: item.text || '', t: item.t };
+  });
+  // Captions can be driven by an audio track or – when a video has no audio –
+  // by the video's own playback time (opt-in per step via step.videoCaptions).
+  const captionMode = hasAudio || (hasVideo && !!step.videoCaptions);
 
-  // Image suggestion
-  if (step.suggestion) {
+  // In caption mode, paragraphs are body captions and { title }/{ h } blocks
+  // become distinctly styled "title" captions.
+  const captionBlocks = captionMode
+    ? blocks.filter(b => b.type === 'p' || b.type === 'title' || b.type === 'h')
+    : [];
+
+  // Each caption gets a start point as a fraction of the media length, weighted
+  // by text length. Resolved against the live media duration at playback time,
+  // so it adapts automatically when a different/longer video is swapped in.
+  if (captionBlocks.length) {
+    const totalChars = captionBlocks.reduce((sum, b) => sum + (b.text.length || 1), 0) || 1;
+    let cum = 0;
+    captionBlocks.forEach(b => { b._frac = cum / totalChars; cum += (b.text.length || 1); });
+  }
+  const captionStartSec = (b, duration) =>
+    (typeof b.t === 'number') ? b.t : (b._frac || 0) * (duration || 0);
+
+  // ── Visual stage: only when there is a video or audio track to present ──
+  let videoEl = null;
+  if (hasVideo || hasAudio) {
+    const stage = document.createElement('div');
+    stage.className = 'video-stage';
+    container.appendChild(stage);
+
+    if (hasVideo) {
+      videoEl = document.createElement('video');
+      videoEl.className = 'video-bg';
+      videoEl.src = step.videoSrc;
+      videoEl.muted = true;
+      videoEl.loop = true;                  // video loops quietly as a backdrop
+      videoEl.playsInline = true;
+      videoEl.preload = 'metadata';
+      videoEl.setAttribute('aria-hidden', 'true');
+      stage.appendChild(videoEl);
+    } else {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'video-bg-placeholder';
+      placeholder.innerHTML = `<div class="placeholder-icon">🎧</div>`;
+      stage.appendChild(placeholder);
+    }
+
+    // Top-right duration badge
+    if (step.duration) {
+      const dur = document.createElement('div');
+      dur.className = 'video-duration';
+      dur.textContent = step.duration;
+      stage.appendChild(dur);
+    }
+
+    // Subtitle-style caption overlay (audio- or video-driven)
+    let captionEl = null;
+    if (captionMode) {
+      captionEl = document.createElement('div');
+      captionEl.className = 'video-caption-overlay';
+      captionEl.innerHTML = `<div class="caption-text"></div>`;
+      stage.appendChild(captionEl);
+    }
+
+    // Bind caption swapping to a media element's timeline (audio or video)
+    function bindCaptions(mediaEl, fallbackDur) {
+      if (!captionEl || !captionBlocks.length) return;
+      const captionText = captionEl.querySelector('.caption-text');
+      let lastIdx = -1;
+      mediaEl.addEventListener('timeupdate', () => {
+        const t = mediaEl.currentTime;
+        const d = (mediaEl.duration && isFinite(mediaEl.duration)) ? mediaEl.duration : fallbackDur;
+        let activeIdx = -1;
+        for (let i = 0; i < captionBlocks.length; i++) {
+          if (captionStartSec(captionBlocks[i], d) <= t) activeIdx = i;
+          else break;
+        }
+        if (activeIdx === lastIdx) return;
+        lastIdx = activeIdx;
+        if (activeIdx >= 0) {
+          const b = captionBlocks[activeIdx];
+          captionText.textContent = b.text;
+          captionText.classList.toggle('caption-title', b.type === 'title' || b.type === 'h');
+          captionEl.classList.add('visible');
+          captionText.classList.remove('fade-in');
+          void captionText.offsetWidth; // restart anim
+          captionText.classList.add('fade-in');
+        } else {
+          captionEl.classList.remove('visible');
+        }
+      });
+    }
+
+    if (hasAudio) {
+      const locked = !!step.lockPlayback;
+      const audioEl = document.createElement('audio');
+      audioEl.className = 'manus-audio';
+      audioEl.src = step.audioSrc;
+      audioEl.controls = !locked;          // låst läge: inga kontroller (paus/spolning)
+      audioEl.preload = 'auto';
+      if (locked) audioEl.hidden = true;
+      container.appendChild(audioEl);
+
+      // Video follows the audio (loops quietly as a backdrop while narration plays)
+      if (videoEl) {
+        audioEl.addEventListener('play',  () => videoEl.play().catch(() => {}));
+        audioEl.addEventListener('pause', () => { if (!audioEl.ended) videoEl.pause(); });
+        audioEl.addEventListener('ended', () => videoEl.pause());
+      }
+      bindCaptions(audioEl, step.audioDuration || 60);
+      audioEl.addEventListener('ended', () => captionEl && captionEl.classList.remove('visible'));
+
+      if (locked) {
+        // Spela upp i ett svep. Lyckas inte autoplay (ljud kräver ofta en
+        // användargest) visas en engångsknapp – men ingen paus/spolning.
+        audioEl.play().catch(() => {
+          const gate = document.createElement('button');
+          gate.type = 'button';
+          gate.className = 'video-play-gate';
+          gate.setAttribute('aria-label', 'Spela introduktionen');
+          gate.innerHTML = '<span class="vpg-icon">▶</span><span class="vpg-label">Spela introduktionen</span>';
+          gate.addEventListener('click', () => {
+            audioEl.play().then(() => gate.remove()).catch(() => {});
+          });
+          stage.appendChild(gate);
+        });
+      }
+    } else if (videoEl && captionMode) {
+      // No audio track yet: the muted video loops as a backdrop while the manus
+      // runs as timed caption intervals on an internal clock. This stays
+      // readable regardless of the (placeholder) video's length. When a finished
+      // narration video exists, give blocks explicit `t` seconds to pin them.
+      videoEl.autoplay = true;
+      videoEl.play().catch(() => {});
+
+      const captionText = captionEl.querySelector('.caption-text');
+      const dwellMs = b => Math.min(9000, Math.max(2600, (b.text.length || 1) * 55));
+      let idx = -1;
+      let paused = false;
+      const showNext = () => {
+        idx = (idx + 1) % captionBlocks.length;
+        const b = captionBlocks[idx];
+        captionText.textContent = b.text;
+        captionText.classList.toggle('caption-title', b.type === 'title' || b.type === 'h');
+        captionEl.classList.add('visible');
+        captionText.classList.remove('fade-in');
+        void captionText.offsetWidth; // restart anim
+        captionText.classList.add('fade-in');
+        _captionTimer = setTimeout(showNext, dwellMs(b));
+      };
+      if (captionBlocks.length) showNext();
+
+      // Click the stage to pause / resume the narration.
+      stage.classList.add('video-clickable');
+      stage.addEventListener('click', () => {
+        paused = !paused;
+        if (paused) { stopCaptionTimer(); videoEl.pause(); }
+        else { videoEl.play().catch(() => {}); _captionTimer = setTimeout(showNext, 350); }
+      });
+    } else if (videoEl) {
+      // No captions: muted video loops quietly as a backdrop
+      videoEl.autoplay = true;
+      videoEl.play().catch(() => {});
+    }
+  }
+
+  // ── Readable narration text (shown whenever captions are not in play) ──
+  if (!captionMode && blocks.length) {
+    const reading = document.createElement('div');
+    reading.className = 'step-reading';
+    blocks.forEach(b => {
+      if (b.type === 'h') {
+        const h = document.createElement('h3');
+        h.className = 'reading-subhead';
+        h.textContent = b.text;
+        reading.appendChild(h);
+      } else if (b.type === 'title') {
+        const h = document.createElement('h3');
+        h.className = 'reading-title';
+        h.textContent = b.text;
+        reading.appendChild(h);
+      } else if (b.type === 'list') {
+        const ul = document.createElement('ul');
+        ul.className = 'reading-list';
+        (b.items || []).forEach(it => {
+          const li = document.createElement('li');
+          li.textContent = it;
+          ul.appendChild(li);
+        });
+        reading.appendChild(ul);
+      } else if (b.type === 'reveal') {
+        renderRevealScene(b.data, reading, mIdx, sIdx, alreadyDone);
+      } else if (b.text) {
+        const p = document.createElement('p');
+        p.className = 'reading-p';
+        p.textContent = b.text;
+        reading.appendChild(p);
+      }
+    });
+    container.appendChild(reading);
+  }
+
+  // Image suggestion only when there is nothing else to show (production note)
+  if (step.suggestion && !hasVideo && !hasAudio && !blocks.length) {
     const sugg = document.createElement('p');
     sugg.className = 'video-suggestion';
     sugg.textContent = '📷 Bildförslag: ' + step.suggestion;
     container.appendChild(sugg);
   }
 
-  // Manus
-  if (step.manus && step.manus.length) {
-    const sec = document.createElement('div');
-    sec.className = 'manus-section';
-    sec.innerHTML = `<div class="manus-label">Manus / berättartext</div>`;
-    const ul = document.createElement('ul');
-    ul.className = 'manus-list';
-    step.manus.forEach((line, i) => {
-      const li = document.createElement('li');
-      li.textContent = line;
-      li.style.animationDelay = (i * 60) + 'ms';
-      ul.appendChild(li);
+  // Steps with an interactive reveal block stay gated until every clue is
+  // uncovered (handled inside renderRevealScene). Everything else auto-unlocks.
+  const hasReveal = blocks.some(b => b.type === 'reveal');
+  if (alreadyDone || !hasReveal) {
+    if (!alreadyDone) markDone(mIdx, sIdx);
+    enableContinue();
+  }
+}
+
+// ─── Interactive reveal scene (numbered clue hotspots) ─────────
+
+// Web Speech API – läser upp punkten på svenska utan separata ljudfiler.
+function supportsSpeech() {
+  return typeof window !== 'undefined'
+    && 'speechSynthesis' in window
+    && typeof window.SpeechSynthesisUtterance === 'function';
+}
+
+let _svVoice = null;
+function pickSwedishVoice() {
+  if (!supportsSpeech()) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  return voices.find(v => (v.lang || '').toLowerCase().startsWith('sv')) || null;
+}
+if (supportsSpeech()) {
+  _svVoice = pickSwedishVoice();
+  // Rösterna laddas asynkront i vissa webbläsare
+  window.speechSynthesis.addEventListener('voiceschanged', () => { _svVoice = pickSwedishVoice(); });
+}
+
+function speakText(text) {
+  if (!supportsSpeech()) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'sv-SE';
+    u.rate = 1;
+    u.pitch = 1;
+    const v = _svVoice || pickSwedishVoice();
+    if (v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  } catch (_) {}
+}
+
+// SVG-illustration: förarens vy (vindruta + väg, instrumentbräda, ratt,
+// infotainmentskärm och kaffekopp) som siffrorna placeras ovanpå.
+function buildCockpitSVG() {
+  return `<svg class="reveal-svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="rvSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#bfe0f2"/><stop offset="60%" stop-color="#dcedf3"/><stop offset="100%" stop-color="#eef3ee"/>
+      </linearGradient>
+      <linearGradient id="rvRoad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#aab4bf"/><stop offset="100%" stop-color="#737d88"/>
+      </linearGradient>
+      <linearGradient id="rvDash" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#46415f"/><stop offset="100%" stop-color="#1b1929"/>
+      </linearGradient>
+      <linearGradient id="rvScreen" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#13325a"/><stop offset="100%" stop-color="#0a1b34"/>
+      </linearGradient>
+    </defs>
+    <rect x="0" y="0" width="800" height="300" fill="url(#rvSky)"/>
+    <circle cx="612" cy="74" r="44" fill="#fff3d6" opacity=".85"/>
+    <path d="M0,168 Q160,120 330,150 Q520,184 800,140 L800,300 L0,300 Z" fill="#bfe0c4" opacity=".6"/>
+    <path d="M0,202 Q220,162 460,196 Q640,224 800,196 L800,300 L0,300 Z" fill="#a6d2ad" opacity=".55"/>
+    <path d="M362,150 L438,150 L580,300 L220,300 Z" fill="url(#rvRoad)"/>
+    <path d="M362,150 L220,300" stroke="#eef1f3" stroke-width="4" opacity=".7"/>
+    <path d="M438,150 L580,300" stroke="#eef1f3" stroke-width="4" opacity=".7"/>
+    <g fill="#f3d35f">
+      <polygon points="397,156 403,156 404,176 396,176"/>
+      <polygon points="396,196 404,196 406,224 394,224"/>
+      <polygon points="394,250 406,250 409,290 391,290"/>
+    </g>
+    <path d="M0,236 C 230,196 570,196 800,236 L800,450 L0,450 Z" fill="url(#rvDash)"/>
+    <path d="M0,236 C 230,196 570,196 800,236" fill="none" stroke="#5b5578" stroke-width="3" opacity=".55"/>
+    <rect x="352" y="10" width="96" height="26" rx="13" fill="#2a2740" stroke="#4a4668" stroke-width="2"/>
+    <rect x="298" y="262" width="186" height="104" rx="12" fill="url(#rvScreen)" stroke="#534e74" stroke-width="3"/>
+    <path d="M322,344 Q360,300 392,318 Q430,338 462,288" fill="none" stroke="#3adcc9" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="322" cy="344" r="6" fill="#ff8204"/>
+    <circle cx="462" cy="288" r="7" fill="#3adcc9"/>
+    <rect x="312" y="276" width="58" height="8" rx="4" fill="#2a4d7a"/>
+    <ellipse cx="650" cy="356" rx="34" ry="9" fill="#000" opacity=".25"/>
+    <path d="M630,300 L674,300 L668,352 L636,352 Z" fill="#f3f1ee"/>
+    <path d="M634,300 L670,300 L669,312 L635,312 Z" fill="#caa07a"/>
+    <path d="M674,308 q22,2 18,24 q-4,16 -22,12" fill="none" stroke="#f3f1ee" stroke-width="6"/>
+    <path d="M646,290 q-6,-10 2,-18 M658,290 q6,-10 -2,-18" stroke="#cdd3da" stroke-width="3" fill="none" opacity=".8"/>
+    <circle cx="400" cy="452" r="118" fill="none" stroke="#23213a" stroke-width="26"/>
+    <circle cx="400" cy="452" r="118" fill="none" stroke="#332f4d" stroke-width="14"/>
+    <circle cx="400" cy="452" r="46" fill="#2c2941"/>
+    <rect x="356" y="446" width="88" height="16" rx="8" fill="#3a3656"/>
+    <rect x="392" y="410" width="16" height="44" rx="8" fill="#3a3656"/>
+    <circle cx="400" cy="452" r="14" fill="#4a4668"/>
+  </svg>`;
+}
+
+function renderRevealScene(data, container, mIdx, sIdx, alreadyDone) {
+  const points = data.points || [];
+  const total  = points.length;
+  const revealed = new Set();
+  let revealedCount = 0;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'reveal-block';
+
+  // ── Control bar: hint + read-aloud toggle ──
+  const bar = document.createElement('div');
+  bar.className = 'reveal-bar';
+  const hint = document.createElement('div');
+  hint.className = 'reveal-hint';
+  hint.innerHTML = `<span class="reveal-hint-icon">👆</span><span>${data.hint || 'Klicka på varje siffra för att se rådet.'}</span>`;
+  bar.appendChild(hint);
+
+  let speakOn = supportsSpeech();
+  let speakToggle = null;
+  if (supportsSpeech()) {
+    speakToggle = document.createElement('button');
+    speakToggle.type = 'button';
+    speakToggle.className = 'reveal-speak-toggle on';
+    speakToggle.innerHTML = '🔊 Uppläsning på';
+    speakToggle.addEventListener('click', () => {
+      speakOn = !speakOn;
+      speakToggle.classList.toggle('on', speakOn);
+      speakToggle.innerHTML = speakOn ? '🔊 Uppläsning på' : '🔇 Uppläsning av';
+      if (!speakOn) { try { window.speechSynthesis.cancel(); } catch (_) {} }
     });
-    sec.appendChild(ul);
-    container.appendChild(sec);
+    bar.appendChild(speakToggle);
+  }
+  wrap.appendChild(bar);
+
+  // ── Scene with SVG + numbered hotspots ──
+  const scene = document.createElement('div');
+  scene.className = 'reveal-scene';
+  scene.innerHTML = buildCockpitSVG();
+
+  const prog = document.createElement('div');
+  prog.className = 'reveal-progress';
+  const updateProg = () => {
+    prog.textContent = `${revealedCount} / ${total} upptäckta`;
+    prog.classList.toggle('complete', revealedCount === total);
+  };
+  updateProg();
+  scene.appendChild(prog);
+
+  const cards = document.createElement('div');
+  cards.className = 'reveal-cards';
+
+  const doneMsg = document.createElement('div');
+  doneMsg.className = 'reveal-done-msg';
+  doneMsg.textContent = 'Bra jobbat! Du har sett alla råd – klicka på "Fortsätt" för att gå vidare.';
+
+  const hotspots = [];
+
+  function revealPoint(i, fromClick) {
+    if (revealed.has(i)) {
+      if (fromClick && speakOn) speakText(points[i].text);
+      return;
+    }
+    revealed.add(i);
+    revealedCount++;
+    const hs = hotspots[i];
+    if (hs) { hs.classList.add('done'); hs.innerHTML = '✓'; hs.setAttribute('aria-expanded', 'true'); }
+    cards.appendChild(buildRevealCard(points[i], i));
+    updateProg();
+    if (fromClick && speakOn) speakText(points[i].text);
+    if (revealedCount === total) {
+      wrap.classList.add('all-revealed');
+      if (!cards.contains(doneMsg)) cards.appendChild(doneMsg);
+      if (!alreadyDone) { markDone(mIdx, sIdx); enableContinue(); }
+    }
   }
 
-  // Videos are auto-unlocked: enable Continue right away
-  if (!alreadyDone) {
-    markDone(mIdx, sIdx);
-  }
-  enableContinue();
+  points.forEach((p, i) => {
+    const hs = document.createElement('button');
+    hs.type = 'button';
+    hs.className = 'reveal-hotspot';
+    const fallbackX = total > 1 ? 15 + (i * 70 / (total - 1)) : 50;
+    hs.style.left = (p.x != null ? p.x : fallbackX) + '%';
+    hs.style.top  = (p.y != null ? p.y : 85) + '%';
+    hs.textContent = String(i + 1);
+    hs.setAttribute('aria-label', `Visa råd ${i + 1}${p.title ? ': ' + p.title : ''}`);
+    hs.setAttribute('aria-expanded', 'false');
+    hs.addEventListener('click', () => revealPoint(i, true));
+    scene.appendChild(hs);
+    hotspots[i] = hs;
+  });
+
+  wrap.appendChild(scene);
+  wrap.appendChild(cards);
+  container.appendChild(wrap);
+
+  // Vid återbesök (steget redan klart): visa alla råd direkt, utan uppläsning.
+  if (alreadyDone) points.forEach((_, i) => revealPoint(i, false));
+}
+
+function buildRevealCard(point, i) {
+  const card = document.createElement('div');
+  card.className = 'reveal-card';
+  const icon     = point.icon  ? `<span class="rc-icon">${point.icon}</span>` : '';
+  const title    = point.title ? `<div class="rc-title">${point.title}</div>` : '<div class="rc-title"></div>';
+  const speakBtn = supportsSpeech() ? `<button type="button" class="rc-speak" aria-label="Lyssna på rådet">🔊</button>` : '';
+  card.innerHTML = `
+    <span class="rc-num">${i + 1}</span>
+    <div class="rc-body">
+      <div class="rc-head">${icon}${title}${speakBtn}</div>
+      <div class="rc-text">${point.text}</div>
+    </div>`;
+  const sb = card.querySelector('.rc-speak');
+  if (sb) sb.addEventListener('click', () => speakText(point.text));
+  return card;
+}
+
+// Sant om ett steg innehåller ett interaktivt reveal-block (för gating).
+function stepHasReveal(step) {
+  return (step.manus || []).some(it => it && it.reveal);
 }
 
 // ─── True / False step ────────────────────────────────────────
@@ -275,14 +844,20 @@ function renderTrueFalse(step, container, mIdx, sIdx) {
   container.appendChild(fbEl);
 
   if (alreadyDone) {
-    disableTFButtons(btnSant, btnFalskt, step);
+    const prev = lastAttemptFor(fi);
+    // Härled vad användaren sa: använd sparat val om det finns, annars räkna ut från correct
+    let userSaid;
+    if (prev && typeof prev.chose === 'boolean') userSaid = prev.chose;
+    else if (prev) userSaid = prev.correct ? step.correct : !step.correct;
+    disableTFButtons(btnSant, btnFalskt, step, userSaid);
+    if (prev) showFeedback(fbEl, prev.correct, step.fb);
     enableContinue();
     return;
   }
 
   function handleAnswer(userSaid) {
     const isCorrect = userSaid === step.correct;
-    recordAttempt(fi, isCorrect);
+    recordAttempt(fi, isCorrect, userSaid);
     markDone(mIdx, sIdx);
     disableTFButtons(btnSant, btnFalskt, step, userSaid);
     showFeedback(fbEl, isCorrect, step.fb);
@@ -296,10 +871,13 @@ function renderTrueFalse(step, container, mIdx, sIdx) {
 function disableTFButtons(btnSant, btnFalskt, step, userSaid) {
   [btnSant, btnFalskt].forEach(b => b.disabled = true);
   if (userSaid !== undefined) {
-    if (userSaid === true)  btnSant.classList.add(step.correct ? 'selected-correct' : 'selected-wrong');
-    else                    btnFalskt.classList.add(step.correct ? 'selected-wrong' : 'selected-correct');
-    if (!step.correct)      btnSant.classList.add('reveal-correct');
-    else                    btnFalskt.classList.add('reveal-correct');
+    const isCorrect = (userSaid === step.correct);
+    if (userSaid === true)  btnSant.classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
+    else                    btnFalskt.classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
+    if (!isCorrect) {
+      if (step.correct === true)  btnSant.classList.add('reveal-correct');
+      else                        btnFalskt.classList.add('reveal-correct');
+    }
   }
 }
 
@@ -338,7 +916,13 @@ function renderQuiz(step, container, mIdx, sIdx) {
   container.appendChild(fbEl);
 
   if (alreadyDone) {
-    revealQuizAnswers(optWrap, step);
+    const prev = lastAttemptFor(fi);
+    const chosenIdx = prev && typeof prev.chose === 'number' ? prev.chose : -1;
+    lockQuizOptions(optWrap, chosenIdx, step);
+    if (chosenIdx >= 0) {
+      const opt = step.options[chosenIdx];
+      showFeedback(fbEl, opt.correct, opt.fb);
+    }
     enableContinue();
     return;
   }
@@ -348,7 +932,7 @@ function renderQuiz(step, container, mIdx, sIdx) {
     if (!btn || btn.disabled) return;
     const i = parseInt(btn.dataset.idx, 10);
     const opt = step.options[i];
-    recordAttempt(fi, opt.correct);
+    recordAttempt(fi, opt.correct, i);
     markDone(mIdx, sIdx);
     lockQuizOptions(optWrap, i, step);
     showFeedback(fbEl, opt.correct, opt.fb);
@@ -364,13 +948,6 @@ function lockQuizOptions(wrap, chosen, step) {
     } else if (step.options[i].correct) {
       btn.classList.add('reveal');
     }
-  });
-}
-
-function revealQuizAnswers(wrap, step) {
-  wrap.querySelectorAll('.quiz-option').forEach((btn, i) => {
-    btn.disabled = true;
-    if (step.options[i].correct) btn.classList.add('reveal');
   });
 }
 
@@ -421,7 +998,28 @@ function renderDragDrop(step, container, mIdx, sIdx) {
   container.appendChild(zonesWrap);
   container.appendChild(fbEl);
 
-  if (alreadyDone) { enableContinue(); return; }
+  if (alreadyDone) {
+    // Återställ visuellt: placera varje bricka i sin korrekta zon och visa feedback
+    step.items.forEach(item => {
+      const chip = bank.querySelector(`[data-item-id="${item.id}"]`);
+      if (chip && zoneEls[item.correct]) {
+        chip.style.cursor = 'default';
+        zoneEls[item.correct].appendChild(chip);
+      }
+    });
+    const prev = lastAttemptFor(fi);
+    if (prev) {
+      if (prev.correct) {
+        fbEl.className = 'step-feedback correct';
+        fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb}`;
+      } else {
+        fbEl.className = 'step-feedback wrong';
+        fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Här ser du rätt placering.`;
+      }
+    }
+    enableContinue();
+    return;
+  }
 
   // Drag handlers
   let dragging = null;
@@ -502,15 +1100,35 @@ function checkDDComplete(step, placed, fbEl, mIdx, sIdx) {
 
 // ─── Feedback helper ──────────────────────────────────────────
 
+// Feedback-texterna i course.js inleds ofta med ett domslut ("Rätt.", "Fel.",
+// "Nej." …) som beskriver påståendet/alternativet – inte användarens svar.
+// Eftersom rubriken redan visar rätt/fel utifrån svaret strippar vi det
+// inledande ordet ur förklaringen. Annars kan en rätt-markerad ruta visa
+// "Rätt! Fel. …" (och tvärtom), vilket är förvirrande.
+function stripVerdict(text) {
+  return String(text).replace(
+    /^(Rätt|Fel|Ja|Nej(?:,\s*tvärtom)?|Inte\s+tillräckligt|Inte\s+riktigt|Osäkert)[.!,]+\s*/i,
+    ''
+  );
+}
+
 function showFeedback(el, correct, text) {
   el.className = 'step-feedback ' + (correct ? 'correct' : 'wrong');
-  el.innerHTML = `<strong>${correct ? 'Rätt!' : 'Inte helt rätt.'}</strong> ${text}`;
+  el.innerHTML = `<strong>${correct ? 'Rätt!' : 'Inte helt rätt.'}</strong> ${stripVerdict(text)}`;
 }
 
 // ─── Attempt recording ────────────────────────────────────────
 
-function recordAttempt(fi, correct) {
-  STATE.attempts.push({ fi, correct, ts: Date.now() });
+function recordAttempt(fi, correct, chose) {
+  STATE.attempts.push({ fi, correct, chose, ts: Date.now() });
+}
+
+// Helper: senaste försök på ett givet steg (för att kunna återställa visuellt vid Tillbaka)
+function lastAttemptFor(fi) {
+  for (let i = STATE.attempts.length - 1; i >= 0; i--) {
+    if (STATE.attempts[i].fi === fi) return STATE.attempts[i];
+  }
+  return null;
 }
 
 function markDone(mIdx, sIdx) {
@@ -541,8 +1159,12 @@ function updateFooter() {
   const fi0 = flatIdx(m, s);
   const alreadyDone = STATE.done.includes(fi0);
   const step = mod.steps[s];
-  // Video and already-done interactive steps allow continue immediately
-  if (step.type === 'video' || alreadyDone) {
+  // Video and already-done interactive steps allow continue immediately –
+  // except video steps with an interactive reveal block, which stay gated
+  // until every clue has been uncovered.
+  if (alreadyDone) {
+    enableContinue();
+  } else if (step.type === 'video' && !stepHasReveal(step)) {
     enableContinue();
   } else {
     disableContinue();
@@ -603,12 +1225,14 @@ function renderCompletion() {
     STATE.sessions.push({
       name: STATE.user.name,
       company: STATE.user.company,
+      companyId: STATE.user.companyId || null,
       code: STATE.user.code,
       startedAt: STATE.user.startedAt,
       completedAt: Date.now(),
       score,
       stepsTotal: total,
-      stepsDone: STATE.done.length
+      stepsDone: STATE.done.length,
+      attempts: STATE.attempts.slice()    // snapshot for per-company question analytics
     });
     saveState();
   }
@@ -634,13 +1258,12 @@ function renderCompletion() {
     STATE.pos  = { m: 0, s: 0 };
     STATE.done = [];
     STATE.attempts = [];
+    STATE.user.startedAt = Date.now();   // ny session-stämpel så nästa completion sparas
     saveState();
     renderApp();
   });
 
-  document.getElementById('linear-footer')?.remove();
-  document.getElementById('btn-continue').disabled = true;
-  document.getElementById('btn-back').style.visibility = 'hidden';
+  document.querySelector('.linear-footer')?.classList.add('hidden');
   document.getElementById('road-fill').style.width = '100%';
   document.getElementById('road-car').style.left   = '99%';
   document.getElementById('road-label').textContent = '100% slutfört';
@@ -680,7 +1303,7 @@ function printCertificate() {
 <div class="details">
   Företag: <strong>${company}</strong><br>
   Datum: <strong>${dateStr}</strong><br>
-  Kursens längd: <strong>10 moduler</strong>
+  Kursens längd: <strong>${COURSE.length} moduler</strong>
 </div>
 <div class="score">Resultat: ${score} % rätt (${correct}/${interactive} frågor)</div>
 <p style="font-size:14px;color:#6B7280;">har genomfört och godkänts i kursen<br>
@@ -773,15 +1396,29 @@ if (adminLoginForm) {
   });
 }
 
+let ADMIN_FILTER = 'all';   // 'all' | companyId
+
 function renderAdminDashboard(container) {
-  const sessions   = STATE.sessions || [];
-  const attempts   = STATE.attempts || [];
-  const total      = totalSteps();
+  const allSessions = STATE.sessions || [];
+  const companies   = allCompanies();
+
+  // Apply company filter
+  const sessions = ADMIN_FILTER === 'all'
+    ? allSessions
+    : allSessions.filter(s => s.companyId === ADMIN_FILTER);
+
+  // Aggregate attempts across all filtered sessions
+  const attempts = sessions.flatMap(s => s.attempts || []);
+
+  const total       = totalSteps();
   const interactive = attempts.length;
   const correct     = attempts.filter(a => a.correct).length;
   const score       = interactive ? Math.round((correct / interactive) * 100) : 0;
+  const avgScore    = sessions.length
+    ? Math.round(sessions.reduce((sum, s) => sum + s.score, 0) / sessions.length)
+    : 0;
 
-  // Per-step correctness
+  // Per-step correctness across filtered sessions
   const stepMap = {};
   attempts.forEach(a => {
     if (!stepMap[a.fi]) stepMap[a.fi] = { correct: 0, total: 0, label: stepLabel(a.fi) };
@@ -789,70 +1426,140 @@ function renderAdminDashboard(container) {
     if (a.correct) stepMap[a.fi].correct++;
   });
 
-  const stepRows = Object.entries(stepMap).map(([fi, d]) => {
-    const pct = Math.round((d.correct / d.total) * 100);
-    return `<tr>
-      <td>${d.label}</td>
-      <td>${d.total}</td>
-      <td>${d.correct}</td>
-      <td>${pct}%</td>
-    </tr>`;
-  }).join('');
+  const stepRows = Object.entries(stepMap)
+    .sort((a, b) => Number(a[0]) - Number(b[0]))
+    .map(([fi, d]) => {
+      const pct = Math.round((d.correct / d.total) * 100);
+      const cls = pct >= 75 ? 'ok' : pct >= 50 ? '' : 'bad';
+      return `<tr>
+        <td>${d.label}</td>
+        <td>${d.total}</td>
+        <td>${d.correct}</td>
+        <td><div class="pct-bar ${cls}"><div class="bar"><span style="width:${pct}%"></span></div><div class="num">${pct}%</div></div></td>
+      </tr>`;
+    }).join('');
 
   const sessionRows = sessions.map(s => `<tr>
     <td>${s.name}</td>
-    <td>${s.company}</td>
+    <td>${s.company || '—'}</td>
+    <td>${s.code || ''}</td>
     <td>${new Date(s.completedAt).toLocaleString('sv-SE')}</td>
-    <td>${s.score}%</td>
-  </tr>`).join('') || '<tr><td colspan="4">Inga genomförda sessioner ännu.</td></tr>';
+    <td><strong>${s.score}%</strong></td>
+  </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;padding:24px;color:#6B7280;">Inga genomförda sessioner ännu för detta urval.</td></tr>';
+
+  // Per-company overview (always shows all companies)
+  const companyRows = companies.map(c => {
+    const cs = allSessions.filter(s => s.companyId === c.id);
+    const cAvg = cs.length ? Math.round(cs.reduce((s, x) => s + x.score, 0) / cs.length) : 0;
+    const utilPct = c.seats ? Math.round((cs.length / c.seats) * 100) : 0;
+    const isActive = ADMIN_FILTER === c.id;
+    return `<tr ${isActive ? 'style="background:#F4EBFB;"' : ''}>
+      <td><strong>${c.name}</strong><div style="font-size:11px;color:#6B7280;">${c.code}</div></td>
+      <td>${cs.length} / ${c.seats || '∞'}</td>
+      <td>${utilPct}%</td>
+      <td>${cAvg}%</td>
+      <td>${c.contractEnd || '—'}</td>
+      <td>
+        <button class="btn btn-secondary btn-sm" data-filter="${c.id}">Visa</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const filterLabel = ADMIN_FILTER === 'all'
+    ? 'Alla företag'
+    : (companyById(ADMIN_FILTER)?.name || ADMIN_FILTER);
 
   container.innerHTML = `
-    <div style="max-width:900px;margin:0 auto;padding:40px 24px;">
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:32px;">
-        <div class="logo-mark">W</div>
-        <div>
-          <strong style="font-size:18px;">Admin – WTW Premium Motor</strong>
-          <div style="font-size:13px;color:#6B7280;">Statistik sparad lokalt i webbläsaren</div>
+    <div class="admin-wrap">
+      <div class="admin-head">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="logo-mark">W</div>
+          <div>
+            <h1 style="margin:0;">Admin – WTW Premium Motor</h1>
+            <div style="font-size:13px;color:#6B7280;">Statistik per kundföretag</div>
+          </div>
         </div>
-        <button id="adm-csv" class="btn btn-primary" style="margin-left:auto;">Exportera CSV</button>
-        <button id="adm-clear" class="btn btn-ghost" style="margin-left:8px;">Rensa data</button>
+        <div class="admin-actions">
+          <select id="adm-filter" class="adm-select">
+            <option value="all">Alla företag</option>
+            ${companies.map(c => `<option value="${c.id}" ${ADMIN_FILTER === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+          </select>
+          <button id="adm-csv" class="btn btn-primary">Exportera CSV</button>
+          <button id="adm-clear" class="btn btn-ghost">Rensa data</button>
+        </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:32px;">
-        ${statCard('Genomförda sessioner', sessions.length)}
-        ${statCard('Interaktiva frågor', interactive)}
+      <div style="font-size:13px;color:#6B7280;margin-bottom:14px;">
+        Visar: <strong style="color:#582C83;">${filterLabel}</strong>
+      </div>
+
+      <div class="stat-grid">
+        ${statCard('Sessioner', sessions.length)}
+        ${statCard('Snittresultat', avgScore + '%')}
+        ${statCard('Frågesvar totalt', interactive)}
         ${statCard('Andel rätt', score + '%')}
-        ${statCard('Steg i kursen', total)}
       </div>
 
-      <h3 style="margin-bottom:12px;">Genomförda sessioner</h3>
-      <div style="overflow-x:auto;margin-bottom:32px;">
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">
-          <thead><tr style="background:#F4F5F8;text-align:left;">
-            <th style="padding:10px 12px;">Namn</th>
-            <th style="padding:10px 12px;">Företag</th>
-            <th style="padding:10px 12px;">Slutförd</th>
-            <th style="padding:10px 12px;">Resultat</th>
-          </tr></thead>
-          <tbody>${sessionRows}</tbody>
-        </table>
+      <div class="admin-section">
+        <h2>Kundföretag</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr>
+              <th>Företag</th>
+              <th>Sessioner / platser</th>
+              <th>Nyttjandegrad</th>
+              <th>Snittresultat</th>
+              <th>Avtal t.o.m.</th>
+              <th></th>
+            </tr></thead>
+            <tbody>${companyRows || '<tr><td colspan="6">Inga företag registrerade.</td></tr>'}</tbody>
+          </table>
+        </div>
       </div>
 
-      <h3 style="margin-bottom:12px;">Frågeanalys (aktuell session)</h3>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">
-          <thead><tr style="background:#F4F5F8;text-align:left;">
-            <th style="padding:10px 12px;">Steg</th>
-            <th style="padding:10px 12px;">Försök</th>
-            <th style="padding:10px 12px;">Rätt</th>
-            <th style="padding:10px 12px;">Andel rätt</th>
-          </tr></thead>
-          <tbody>${stepRows || '<tr><td colspan="4">Inga frågesvar ännu.</td></tr>'}</tbody>
-        </table>
+      <div class="admin-section">
+        <h2>Genomförda sessioner – ${filterLabel}</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr>
+              <th>Namn</th>
+              <th>Företag</th>
+              <th>Kod</th>
+              <th>Slutförd</th>
+              <th>Resultat</th>
+            </tr></thead>
+            <tbody>${sessionRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <h2>Frågeanalys – ${filterLabel}</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr>
+              <th>Steg</th>
+              <th>Försök</th>
+              <th>Rätt</th>
+              <th style="width:240px;">Andel rätt</th>
+            </tr></thead>
+            <tbody>${stepRows || '<tr><td colspan="4" style="text-align:center;padding:24px;color:#6B7280;">Inga frågesvar för detta urval ännu.</td></tr>'}</tbody>
+          </table>
+        </div>
       </div>
     </div>
   `;
 
+  document.getElementById('adm-filter').addEventListener('change', e => {
+    ADMIN_FILTER = e.target.value;
+    renderAdminDashboard(container);
+  });
+  container.querySelectorAll('[data-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ADMIN_FILTER = btn.dataset.filter;
+      renderAdminDashboard(container);
+    });
+  });
   document.getElementById('adm-csv').addEventListener('click', exportCSV);
   document.getElementById('adm-clear').addEventListener('click', () => {
     if (!confirm('Rensa all lokal data? Detta går inte att ångra.')) return;
@@ -883,21 +1590,30 @@ function stepLabel(fi) {
 }
 
 function exportCSV() {
-  const sessions = STATE.sessions || [];
-  const rows = [['Namn', 'Företag', 'Kod', 'Startad', 'Slutförd', 'Resultat']];
+  const allSessions = STATE.sessions || [];
+  const sessions = ADMIN_FILTER === 'all'
+    ? allSessions
+    : allSessions.filter(s => s.companyId === ADMIN_FILTER);
+
+  const rows = [['Namn', 'Företag', 'FöretagsID', 'Kod', 'Startad', 'Slutförd', 'Resultat', 'Steg slutförda']];
   sessions.forEach(s => {
     rows.push([
-      s.name, s.company, s.code,
+      s.name,
+      s.company,
+      s.companyId || '',
+      s.code,
       new Date(s.startedAt).toLocaleString('sv-SE'),
       new Date(s.completedAt).toLocaleString('sv-SE'),
-      s.score + '%'
+      s.score + '%',
+      (s.stepsDone || 0) + '/' + (s.stepsTotal || 0)
     ]);
   });
   const csv  = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
-  a.href = url; a.download = 'wtw-statistik.csv';
+  const suffix = ADMIN_FILTER === 'all' ? 'alla' : ADMIN_FILTER;
+  a.href = url; a.download = `wtw-statistik-${suffix}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

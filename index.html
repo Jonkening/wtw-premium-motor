@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WTW Premium Motor – Skadeförebyggande utbildning</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
 
@@ -12,41 +15,84 @@
 <div id="view-login" class="login-wrap">
   <div class="login-card">
     <div class="login-logo">
-      <div class="logo-mark">W</div>
+      <div class="wtw-wordmark">wtw</div>
       <div class="login-brand">
-        WTW Premium Motor
+        Premium Motor
         <small>Skadeförebyggande utbildning</small>
       </div>
     </div>
-    <h1>Välkommen!</h1>
+
+    <h1>Logga in</h1>
     <p class="lead">
-      Logga in med din engångskod för att starta utbildningen
+      Använd engångskoden från din arbetsgivare för att starta utbildningen
       <strong>"Bli en säkrare förare i trafiken"</strong>.
-      Utbildningen tar cirka 20 minuter.
     </p>
 
     <form id="login-form" autocomplete="off">
       <div class="form-group">
-        <label for="lf-name">Namn</label>
+        <label for="lf-code">Engångskod från din arbetsgivare</label>
+        <input id="lf-code" type="text" placeholder="T.ex. WTW2026" maxlength="20" required autocapitalize="characters" autocomplete="off">
+        <div id="lf-code-status" class="code-status"></div>
+      </div>
+      <div class="form-group">
+        <label for="lf-name">Ditt namn</label>
         <input id="lf-name" type="text" placeholder="För- och efternamn" required>
       </div>
-      <div class="form-group">
-        <label for="lf-company">Företag</label>
-        <input id="lf-company" type="text" placeholder="Företagsnamn" required>
-      </div>
-      <div class="form-group">
-        <label for="lf-code">Engångskod</label>
-        <input id="lf-code" type="text" placeholder="T.ex. WTW2026" maxlength="12" required>
-      </div>
-      <button type="submit" class="btn btn-primary btn-lg btn-block">
-        Starta utbildning
+      <button type="submit" class="btn btn-primary btn-lg btn-block" id="lf-submit" disabled>
+        Logga in →
       </button>
     </form>
 
     <div class="hint">
-      <strong>Demo-tips:</strong> Använd valfri kod (t.ex. <strong>WTW2026</strong>) för att starta.
+      <strong>Inloggningskod:</strong> <code>WTW2026</code>.
       Dina framsteg sparas lokalt i webbläsaren.
     </div>
+  </div>
+</div>
+
+<!-- ============ START VIEW (post-login, pre-course) ============ -->
+<div id="view-start" class="hidden start-wrap">
+  <div class="start-card">
+    <div class="start-eyebrow">WTW Premium Motor</div>
+    <div class="start-logo" id="start-logo"></div>
+    <h1 class="start-title" id="start-title">Välkommen till utbildningen</h1>
+    <p class="start-welcome" id="start-welcome"></p>
+    <div class="start-meta">
+      <div class="start-meta-item"><span class="sm-num">9</span><span class="sm-lbl">moduler</span></div>
+      <div class="start-meta-item"><span class="sm-num">~20</span><span class="sm-lbl">minuter</span></div>
+      <div class="start-meta-item"><span class="sm-num">32</span><span class="sm-lbl">steg</span></div>
+    </div>
+    <p class="start-tip">Pausa när du vill – dina framsteg sparas automatiskt.</p>
+    <button class="btn btn-primary btn-lg btn-block" id="btn-start-course">
+      Starta utbildningen →
+    </button>
+    <button class="btn-link start-logout" id="btn-start-logout">Inte du? Logga ut</button>
+  </div>
+</div>
+
+<!-- ============ WELCOME BACK VIEW (returning user with progress) ============ -->
+<div id="view-welcomeback" class="hidden start-wrap">
+  <div class="start-card">
+    <div class="start-eyebrow">Välkommen tillbaka</div>
+    <div class="start-logo" id="wb-logo"></div>
+    <h1 class="start-title" id="wb-title"></h1>
+    <p class="start-welcome" id="wb-status"></p>
+
+    <div class="wb-progress">
+      <div class="wb-progress-bar"><div id="wb-progress-fill"></div></div>
+      <div class="wb-progress-text" id="wb-progress-text"></div>
+    </div>
+
+    <div class="wb-actions">
+      <button class="btn btn-primary btn-lg btn-block" id="btn-wb-continue">
+        Fortsätt där du var →
+      </button>
+      <button class="btn btn-ghost btn-block" id="btn-wb-restart">
+        Börja om från början
+      </button>
+    </div>
+
+    <button class="btn-link start-logout" id="btn-wb-logout">Inte du? Logga ut</button>
   </div>
 </div>
 
@@ -57,8 +103,13 @@
   <header class="linear-nav">
     <div class="nav-left">
       <div class="nav-brand">
-        <div class="logo-mark logo-mark--sm">W</div>
-        <span class="nav-brand-text">WTW Premium Motor</span>
+        <div class="nav-brand-logo" id="nav-brand-logo">
+          <div class="wtw-wordmark wtw-wordmark--nav">wtw</div>
+        </div>
+        <div class="nav-brand-block">
+          <span class="nav-brand-text">WTW Premium Motor</span>
+          <span class="nav-brand-client" id="nav-brand-client"></span>
+        </div>
       </div>
     </div>
 
@@ -143,7 +194,8 @@
   <div id="admin-dashboard" class="hidden"></div>
 </div>
 
-<script src="data/course.js"></script>
-<script src="script.js"></script>
+<script src="data/companies.js?v=6"></script>
+<script src="data/course.js?v=6"></script>
+<script src="script.js?v=6"></script>
 </body>
 </html>

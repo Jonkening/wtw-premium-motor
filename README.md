@@ -5,9 +5,9 @@ En interaktiv e-learning-applikation för WTW | Willis Premium Motor. Utbildning
 ## Funktioner
 
 - **Login-vy** – engångskod-baserad inloggning (demo: valfri kod, t.ex. `WTW2026`)
-- **7 moduler** – trafiksäkerhet, eco-driving, olyckshantering, vilt, glasskador, stöldskydd, vinterkörning, brandskydd
-- **Interaktiva stegtyper** – lektioner, videor, quiz, drag-och-släpp, animerade scenarios
-- **Berättarröst** – Web Speech API med svensk röst, pausfunktion och hastighetskontroll
+- **9 moduler** – introduktion, grundläggande trafiksäkerhet, eco-driving, vid olycka, viltolyckor, glasskador, stöldskador, vinterväglag och sammanfattning (följer utbildningsmanuset)
+- **Interaktiva stegtyper** – lässteg, quiz, scenarier, sant/falskt och drag-och-släpp
+- **Manusbaserat innehåll** – varje modul inleds med läsbar text ur manuset; video spelas tyst i loop som bakgrund där sådan finns
 - **Framstegssparning** – localStorage, inga externa beroenden
 - **Kursintyg** – utskrivbart PDF-intyg vid genomförd kurs
 - **Admin-dashboard** – statistik, frågeanalys, CSV-export (`?admin=1`, lösenord: `wtw-admin`)
@@ -16,7 +16,7 @@ En interaktiv e-learning-applikation för WTW | Willis Premium Motor. Utbildning
 
 - Vanilla HTML5 / CSS3 / JavaScript (ES2020)
 - Ingen build-step, inga beroenden, inga ramverk
-- Web Speech API för narration
+- Manustext renderas på skärmen; valfri tyst bakgrundsvideo via HTML5 `<video>`
 - localStorage för session och statistik
 
 ## Starta projektet lokalt

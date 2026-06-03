@@ -1,6 +1,19 @@
 /* eslint-disable */
 'use strict';
 
+/*
+ * COURSE – Bli en säkrare förare i trafiken
+ * Innehållet följer manuset "Manus – digital motorutbildning":
+ * Introduktion + Avsnitt 1–8.
+ *
+ * Lässteg använder type:'video'. manus-arrayen kan innehålla:
+ *   'text'              → ett stycke
+ *   { h: 'Rubrik' }     → underrubrik
+ *   { list: ['a','b'] } → punktlista
+ * Finns videoSrc spelas videon tyst i loop som bakgrund; saknas ljud
+ * visas manustexten som läsbar text på skärmen (se renderVideo i script.js).
+ */
+
 const COURSE = [
   // ─────────────────────────────────────────────────────────────
   // 1. INTRODUKTION
@@ -15,139 +28,130 @@ const COURSE = [
         type: 'video',
         heading: 'Välkommen till utbildningen',
         videoSrc: 'assets/intro.mp4',
-        poster: 'assets/intro-poster.jpg',
-        duration: '2:10',
+        audioSrc: 'assets/audio/intro.mp3',   // berättarröst – styr textremsorna och låser uppspelningen
+        audioDuration: 83.1,
+        lockPlayback: true,                    // ingen paus/spolning – spelas upp i ett svep
         suggestion: 'En välkomnande bild med väg som sträcker sig framåt i solnedgång',
+        // t = sekund då varje block börjar talas (tajmat mot pauserna i intro.mp3)
         manus: [
-          'Välkommen till "Bli en säkrare förare i trafiken" – en utbildning från WTW Premium Motor.',
-          'Varje år omkommer hundratals människor i trafiken i Sverige, och tusentals skadas allvarligt.',
-          'Som yrkesförare tillbringar du mer tid i trafiken än de flesta. Det gör att din förmåga att fatta rätt beslut bakom ratten är avgörande – inte bara för dig själv, utan för alla andra på vägen.',
-          'Den här utbildningen täcker tio ämnesområden: från hastighet och reaktionstid till vinterkörning och brandskydd.',
-          'Varje avsnitt bygger på verkliga skadedata och ger dig konkreta verktyg för att minska risken för olyckor.',
-          'Utbildningen tar ungefär 20 minuter. Du kan pausa när du vill och fortsätta senare – dina framsteg sparas automatiskt.',
-          'Låt oss börja.'
+          { title: 'Välkommen till "Bli en säkrare förare i trafiken".', t: 0 },
+          { t: 4.4,  text: 'Denna utbildning är framtagen med ett tydligt syfte: Att informera, utbilda och inspirera dig till att bli en bättre och säkrare förare i trafiken. Genom att följa de råd och riktlinjer som presenteras här bidrar du inte bara till din egen säkerhet utan även till ökad säkerhet för alla som delar vägarna med dig.' },
+          { t: 25.9, text: 'Du kommer i den här utbildningen att få praktiska tips och råd för hur risker i trafiken kan minimeras genom ansvarsfullt och säkert körbeteende. Du kommer även att få större förståelse för varför skador inträffar och hur du som individ kan bidra till en tryggare trafikmiljö.' },
+          { t: 44.1, text: 'Att vara en säker förare är inte bara en fråga om att följa trafikregler. Det handlar även om att vara medveten om sin omgivning, kunna förutse potentiella faror och vidta åtgärder för att undvika dessa.' },
+          { t: 57.8, text: 'Varje år leder trafikolyckor i Sverige till tusentals allvarligt skadade och hundratals omkomna, många av dessa tragedier skulle kunna undvikas med större fokus på trafiksäkerhet. Genom att förbättra vår kunskap och vårt beteende kan vi alla bidra till en betydande minskning av antalet olyckor och samtidigt rädda liv.' },
+          { t: 78.5, text: 'Din insats har betydelse – var med och bidra till en säkrare framtid.' }
         ]
       },
       {
         type: 'truefalse',
         heading: 'Sant eller falskt?',
-        statement: 'Yrkesförare har statistiskt sett lägre olycksrisk än privatförare, eftersom de kör mer rutinmässigt.',
+        statement: 'Att vara en säker förare handlar enbart om att följa trafikreglerna.',
         correct: false,
-        fb: 'Fel. Yrkesförare är faktiskt överrepresenterade i trafikolycksstatistiken, bland annat på grund av fler körtimmar, trötthet och tidspress. Rutinen kan också leda till att man underskattar risker.'
-      },
-      {
-        type: 'truefalse',
-        heading: 'Sant eller falskt?',
-        statement: 'Mänskliga misstag ligger bakom upp till 90 % av alla trafikolyckor.',
-        correct: true,
-        fb: 'Rätt. Forskning visar konsekvent att mänskliga faktorer – ouppmärksamhet, hastighet, trötthet och bristande riskbedömning – är avgörande i de allra flesta olyckor. Det är precis därför utbildning som denna gör skillnad.'
-      }
-    ]
-  },
-
-  // ─────────────────────────────────────────────────────────────
-  // 2. HASTIGHET OCH REAKTIONSTID
-  // ─────────────────────────────────────────────────────────────
-  {
-    id: 'hastighet',
-    title: 'Hastighet och reaktionstid',
-    icon: '⚡',
-    color: '#E90649',
-    steps: [
-      {
-        type: 'video',
-        heading: 'Hastighet avgör liv och död',
-        videoSrc: 'assets/hastighet.mp4',
-        poster: 'assets/hastighet-poster.jpg',
-        duration: '2:30',
-        suggestion: 'Animation av bromssträcka vid olika hastigheter, gärna med en bil som bromsar in mot ett hinder',
-        manus: [
-          'Hastighet är den enskilt viktigaste faktorn vid trafikolyckor. Högre fart ger längre bromssträcka och kraftigare kollision.',
-          'Vid 50 km/h är bromssträckan ungefär 14 meter under normala förhållanden. Vid 70 km/h är den nästan 28 meter – dubbelt så lång.',
-          'Men bromssträckan är bara en del av det. Till den ska du lägga reaktionssträckan – den sträcka du hinner köra under den sekund det tar att reagera.',
-          'Med en reaktionstid på 1 sekund hinner du vid 50 km/h köra drygt 14 meter innan du ens börjat bromsa. Vid 90 km/h är det 25 meter.',
-          'Tillsammans ger det en total stoppsträcka som många underskattar kraftigt.',
-          'Reaktionstiden påverkas dessutom kraftigt av trötthet, stress och distraktioner – som mobilanvändning.',
-          'En bil som körs i 30 km/h istället för 50 km/h minskar risken för fotgängardöd med ungefär 80 procent. Hastigheten spelar roll.',
-          'Anpassa alltid farten efter väg, sikt, väder och trafik – inte bara efter skyltat maxvärde.'
-        ]
+        fb: 'Fel. Det handlar inte bara om att följa trafikregler – det handlar även om att vara medveten om sin omgivning, kunna förutse potentiella faror och vidta åtgärder för att undvika dem.'
       },
       {
         type: 'quiz',
-        question: 'Du kör i 90 km/h. Din reaktionstid är 1 sekund. Hur lång sträcka hinner bilen köra under den sekunden?',
+        heading: 'Vad kännetecknar en säker förare?',
+        question: 'Utöver att följa trafikreglerna – vad lyfter utbildningen fram som avgörande för att vara en säker förare?',
         options: [
-          { text: 'Ungefär 15 meter', correct: false, fb: 'Inte riktigt. 15 meter stämmer bättre vid 50–55 km/h.' },
-          { text: 'Ungefär 25 meter', correct: true, fb: 'Rätt! Vid 90 km/h (= 25 m/s) hinner du köra ca 25 meter under en sekunds reaktionstid – innan du ens börjat bromsa.' },
-          { text: 'Ungefär 35 meter', correct: false, fb: 'Det är något för högt. 35 meter motsvarar en hastighet på ca 126 km/h.' },
-          { text: 'Ungefär 10 meter', correct: false, fb: 'Det är för lågt. 10 meter stämmer vid ca 36 km/h.' }
-        ]
-      },
-      {
-        type: 'quiz',
-        question: 'Vilken faktor har STÖRST negativ inverkan på din reaktionstid?',
-        options: [
-          { text: 'Att lyssna på radio', correct: false, fb: 'Radio påverkar fokus minimalt jämfört med aktiv telefoni eller trötthet.' },
-          { text: 'Trötthet efter 6+ timmars körning', correct: true, fb: 'Rätt. Trötthet försämrar reaktionstiden dramatiskt – en utvilad förare kan reagera på halva tiden jämfört med en trött. Det är en av de farligaste faktorerna i yrkestrafiken.' },
-          { text: 'Att äta en smörgås under körning', correct: false, fb: 'Att äta är en distraktion, men trötthet har starkare och mer bestående effekt på reaktionsförmågan.' },
-          { text: 'Högt lufttryck i däcken', correct: false, fb: 'Lufttrycket påverkar bromssträckan, inte din reaktionstid.' }
+          { text: 'Att vara medveten om sin omgivning, förutse faror och agera för att undvika dem', correct: true, fb: 'Rätt. En säker förare är medveten om sin omgivning, kan förutse potentiella faror och vidtar åtgärder för att undvika dem.' },
+          { text: 'Att alltid hålla högsta tillåtna hastighet för att följa trafikrytmen', correct: false, fb: 'Nej. Att vara säker handlar om att anpassa sig och förutse faror – inte om att ligga på maxgränsen.' },
+          { text: 'Att lita på att andra trafikanter tar ansvar för säkerheten', correct: false, fb: 'Nej. Utbildningen betonar att din egen insats har betydelse – var och en bidrar till en säkrare trafikmiljö.' },
+          { text: 'Att enbart förlita sig på fordonets säkerhetssystem', correct: false, fb: 'Nej. Tekniken hjälper till, men medvetenhet och förmågan att förutse faror är avgörande.' }
         ]
       }
     ]
   },
 
   // ─────────────────────────────────────────────────────────────
-  // 3. FORDON OCH DISTRAKTIONER
+  // 2. AVSNITT 1 – GRUNDLÄGGANDE TRAFIKSÄKERHET
   // ─────────────────────────────────────────────────────────────
   {
-    id: 'fordon-distraktioner',
-    title: 'Fordon och distraktioner',
-    icon: '📱',
+    id: 'grundlaggande',
+    title: 'Grundläggande trafiksäkerhet',
+    icon: '🛣️',
     color: '#FF6A39',
     steps: [
       {
         type: 'video',
-        heading: 'Distraktioner bakom ratten',
-        videoSrc: 'assets/distraktioner.mp4',
-        poster: 'assets/distraktioner-poster.jpg',
-        duration: '2:00',
-        suggestion: 'Förare som tittar ner på telefon, med väg och trafik suddig i bakgrunden',
+        heading: 'Grundläggande trafiksäkerhet',
+        suggestion: 'Trafiksituation i tätort med bilar, cyklister och fotgängare',
         manus: [
-          'En av de snabbast växande orsakerna till trafikolyckor är distraktioner – och mobiltelefonen är den vanligaste boven.',
-          'Att skriva ett SMS tar i genomsnitt 4–5 sekunder. Vid 90 km/h innebär det att du kört nästan 125 meter med blicken borta från vägen.',
-          'Det är längre än ett fotbollsmål. Mycket kan hinna hända.',
-          'Men distraktioner handlar inte bara om telefonen. Infotainmentsystem, GPS-inmatning, samtal med passagerare och trötthet räknas alla.',
-          'Forskning visar att handsfree-samtal försämrar körförmågan lika mycket som ett handshållet samtal – det är uppmärksamheten som splittras, inte händerna.',
-          'Fordonets skick spelar också roll. Dåligt justerade speglar, vindruta med solreflexer, slitna vindrutetorkare eller felplacerade föremål skapar blinda fläckar och distraktioner.',
-          'Kontrollera fordonet inför varje körning. Det tar en minut och kan rädda liv.'
+          'Visste du att de allra flesta olyckorna i trafiken beror på mänskliga misstag? Det kan vara att du är ouppmärksam och backar på ett annat fordon eller föremål, kör in i fordonet framför eller inte har koll på döda vinkeln vid filbyte.',
+          'Att förstå och praktisera grundläggande trafiksäkerhet är avgörande för att minimera risken för olyckor och skador på vägarna.',
+          { h: 'Trafikregler' },
+          'Trafikregler och lagar är utformade för att skydda samtliga trafikanter. Att följa dessa regler är inte bara en juridisk skyldighet utan också en moralisk plikt mot dig själv och andra trafikanter.',
+          { h: 'Hastighetsgränser' },
+          'Hastighetsgränser är baserade på vägens egenskaper, trafikflöde och särskilda risker. Att köra över hastighetsgränsen ökar risken för olyckor och skadorna blir oftast allvarligare ju fortare du kör. Högre hastighet innebär även längre stoppsträcka och mindre tid att reagera på oväntade situationer. Vid nedsatt sikt och halt väglag behöver du alltid anpassa farten ytterligare. Att respektera hastighetsgränser är ett av de enklaste och mest effektiva sätten att öka trafiksäkerheten.',
+          { h: 'Säkerhetsavstånd' },
+          'Att hålla ett lämpligt säkerhetsavstånd till fordonet framför ger dig tid att reagera om något oväntat skulle hända. Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som exempelvis regn, snö, dimma, halt väglag eller lågt stående sol. Att inte hålla tillräckligt avstånd till framförvarande fordon är den vanligaste orsaken till påkörningar bakifrån vilket kan leda till allvarliga skador.',
+          { h: 'Fordonsunderhåll' },
+          'Regelbundna kontroller av fordonets underhåll kan förhindra olyckor. Förutom att serva fordonet enligt tillverkarens rekommendationer vilar ett ansvar på dig som förare att kontrollera att fordonet är säkert att framföra. Däckens mönsterdjup samt däcktryck är avgörande för fordonets väghållning inklusive bromsförmåga och behöver därför ses över kontinuerligt. Kontrollera även att lyktor och bromsar fungerar som de ska samt var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.',
+          { h: 'Distraktioner' },
+          'Distraktioner under körning är en vanlig orsak till att skador inträffar. Att använda mobiltelefon, knappa på infotainmentsystem, äta mat etcetera gör att din uppmärksamhet på vägen och omgivningen försämras.',
+          'För att undvika distraktioner bör du:',
+          { reveal: {
+            hint: 'Klicka på de fyra siffrorna i förarmiljön för att avslöja varje råd.',
+            points: [
+              { x: 44, y: 68, icon: '🗺️', title: 'Förbered resan',
+                text: 'Förbereda din resa genom att ställa in GPS, välja musik eller podcast innan du börjar köra.' },
+              { x: 50, y: 90, icon: '📱', title: 'Telefonen',
+                text: 'Använda handsfree-utrustning eller fordonets uppkopplade lösning för telefonsamtal. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter från polisen. Allra helst ska du dock undvika helt att prata i telefon under färd då detta påverkar uppmärksamheten på trafiken.' },
+              { x: 81, y: 66, icon: '☕', title: 'Ta pauser',
+                text: 'Ta regelbundna pauser och sträck på dig vid längre körningar, speciellt om du börjar känna dig trött. Trötthet leder till sämre koncentration, reaktion samt beslutsförmåga och ökar därmed risken för olycka.' },
+              { x: 51, y: 34, icon: '👁️', title: 'Fokus på vägen',
+                text: 'Aldrig släppa fokus på trafiken.' }
+            ]
+          } }
+        ]
+      },
+      {
+        type: 'truefalse',
+        heading: 'Sant eller falskt?',
+        statement: 'De allra flesta olyckorna i trafiken beror på mänskliga misstag.',
+        correct: true,
+        fb: 'Rätt. Utbildningen inleds med just detta – de allra flesta olyckor beror på mänskliga misstag, som ouppmärksamhet, att backa på något eller att missa döda vinkeln vid filbyte.'
+      },
+      {
+        type: 'quiz',
+        heading: 'Hastighet och stoppsträcka',
+        question: 'Vad innebär en högre hastighet enligt utbildningen?',
+        options: [
+          { text: 'Längre stoppsträcka, mindre tid att reagera och oftast allvarligare skador', correct: true, fb: 'Rätt. Högre hastighet ger längre stoppsträcka, mindre tid att reagera på oväntade situationer och gör att skadorna oftast blir allvarligare.' },
+          { text: 'Kortare stoppsträcka eftersom bromsarna arbetar hårdare', correct: false, fb: 'Nej, tvärtom. Högre hastighet ger längre stoppsträcka – inte kortare.' },
+          { text: 'Ingen skillnad så länge du har bra däck', correct: false, fb: 'Nej. Risken och stoppsträckan ökar med hastigheten – och vid nedsatt sikt och halt väglag måste farten sänkas ytterligare.' },
+          { text: 'Mindre risk eftersom du snabbare lämnar farliga sträckor', correct: false, fb: 'Nej. Att köra över hastighetsgränsen ökar risken för olyckor och gör skadorna allvarligare.' }
         ]
       },
       {
         type: 'scenario',
-        heading: 'Scenario: Inkommande samtal',
-        intro: 'Du kör på motorvägen i 110 km/h. Telefonen ringer. Du har ett handsfree-headset men behöver trycka på en knapp på telefonen för att svara.',
-        question: 'Vad gör du?',
+        heading: 'Scenario: Avstånd i regn',
+        intro: 'Det regnar och vägbanan är våt. Du kör bakom ett annat fordon på en landsväg.',
+        question: 'Hur bör du tänka kring säkerhetsavståndet?',
         options: [
-          { text: 'Svarar direkt – det är bara ett tryck', correct: false, fb: 'Nej. Även ett kort ögonblick av blicken borta från vägen vid 110 km/h är farligt. Och handsfree-samtal försämrar fortfarande din körförmåga.' },
-          { text: 'Låter det ringa och ringer upp när du stannat', correct: true, fb: 'Rätt beslut. Säkerheten går alltid först. Parkera säkert eller vänta tills du nått din destination – informationen i samtalet kan vänta.' },
-          { text: 'Bromsar in till 80 km/h och svarar sedan', correct: false, fb: 'Lägre hastighet minskar risken lite men eliminerar den inte. Det rekommenderade alternativet är att avvakta och ringa tillbaka.' },
-          { text: 'Svarar med högtalartelefon utan att röra telefonen', correct: false, fb: 'Röstaktivering kan fungera, men samtal i sig delar din kognitiva uppmärksamhet. Bäst är att avvakta.' }
+          { text: 'Öka avståndet – det bör ökas både med hastigheten och vid dåliga väderförhållanden', correct: true, fb: 'Rätt. Säkerhetsavståndet bör ökas i förhållande till hastigheten och vid dåligt väder som regn, snö, dimma, halt väglag eller lågt stående sol. För kort avstånd är den vanligaste orsaken till påkörningar bakifrån.' },
+          { text: 'Behåll samma avstånd som vid torrt väglag', correct: false, fb: 'Nej. Vid dåliga väderförhållanden behöver avståndet ökas – väta förlänger stoppsträckan.' },
+          { text: 'Minska avståndet så att du ser bättre genom regnet', correct: false, fb: 'Nej. Kortare avstånd ger mindre tid att reagera och är den vanligaste orsaken till påkörningar bakifrån.' },
+          { text: 'Avståndet spelar ingen roll om du håller hastigheten', correct: false, fb: 'Nej. Att hålla tillräckligt avstånd ger dig tid att reagera om något oväntat händer.' }
         ]
       },
       {
-        type: 'quiz',
-        question: 'Vilket påstående om handsfree-samtal under körning stämmer?',
+        type: 'scenario',
+        heading: 'Scenario: Telefonen ringer',
+        intro: 'Du är mitt i en körning när telefonen ringer. Du har handsfree i bilen men frestas att svara snabbt med mobilen i handen.',
+        question: 'Vad stämmer bäst med utbildningens råd om distraktioner?',
         options: [
-          { text: 'Handsfree är helt säkert eftersom du håller båda händerna på ratten', correct: false, fb: 'Fel. Händerna på ratten är bara en del – det är det kognitiva engagemanget i samtalet som är problemet.' },
-          { text: 'Handsfree försämrar körförmågan lika mycket som hållen telefon', correct: true, fb: 'Rätt. Forskning visar att det är uppdelad kognitiv uppmärksamhet, inte händernas position, som orsakar risken. Båda formerna av telefonsamtal under körning är problematiska.' },
-          { text: 'Handsfree är farligare än hållen telefon', correct: false, fb: 'Inte exakt. De är i princip likvärdigt farliga ur kognitivt perspektiv, enligt forskning.' },
-          { text: 'Samtal med passagerare är mer distraherande än handsfree', correct: false, fb: 'Tvärtom. En passagerare anpassar samtalet och kan varna för faror. En telefonpart har ingen uppfattning om trafiksituationen.' }
+          { text: 'Undvik helst samtal helt under färd; måste du prata, använd handsfree – att hålla mobilen i handen är förbjudet', correct: true, fb: 'Rätt. Allra helst bör du undvika att prata i telefon under färd. Måste du prata, använd handsfree eller fordonets uppkopplade lösning. Att hålla mobilen i handen och köra är förbjudet och kan ge böter.' },
+          { text: 'Det är okej att hålla mobilen så länge samtalet är kort', correct: false, fb: 'Nej. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter.' },
+          { text: 'Handsfree är lika bra som att vara helt samtalsfri – prata på', correct: false, fb: 'Inte riktigt. Handsfree är tillåtet, men allra helst bör du undvika att prata i telefon under färd eftersom det påverkar uppmärksamheten.' },
+          { text: 'Skicka ett kort SMS i stället för att svara', correct: false, fb: 'Nej. Att knappa på mobilen tar uppmärksamheten från vägen. Förbered det du kan innan resan och håll fokus på trafiken.' }
         ]
       }
     ]
   },
 
   // ─────────────────────────────────────────────────────────────
-  // 4. ECO-DRIVING
+  // 3. AVSNITT 2 – ECO-DRIVING
   // ─────────────────────────────────────────────────────────────
   {
     id: 'eco-driving',
@@ -157,45 +161,52 @@ const COURSE = [
     steps: [
       {
         type: 'video',
-        heading: 'Sparsam körning – bra för miljön och plånboken',
-        videoSrc: 'assets/eco-driving.mp4',
-        poster: 'assets/eco-poster.jpg',
-        duration: '2:15',
-        suggestion: 'Fordon på landsväg med grön omgivning, visualisering av bränsleförbrukning',
+        heading: 'Eco-driving',
+        suggestion: 'Fordon på landsväg med grön omgivning',
         manus: [
-          'Eco-driving handlar om att köra på ett sätt som minskar bränsleförbrukning, koldioxidutsläpp och slitage – utan att kompromissa med säkerheten.',
-          'Faktum är att de tekniker som sparar bränsle också gör körningen säkrare, eftersom de kräver förutseende och lugn körning.',
-          'Grundprincipen är enkel: se långt framåt, håll jämn fart och undvik onödiga accelerationer och inbromsningar.',
-          'Varje gång du bromsar hårt omvandlar du rörelseenergi till värme – energi som du betalat för med bränsle och som försvinner ut i luften.',
-          'Använd motorbromsen istället. Lyft foten från gasen i god tid när du ser att du behöver sakta in.',
-          'Kör på högsta lämpliga växeln. Lägre varvtal vid given hastighet sparar bränsle markant.',
-          'Däcktrycket spelar stor roll. Undermåligt lufttryck ökar rullmotståndet och bränsleförbrukningen med upp till 3 procent per däck.',
-          'Sammanfattningsvis: ett förutseende körsätt sparar i genomsnitt 10–15 procent bränsle – och gör vägen säkrare för alla.'
+          'För att bli en säkrare och mer effektiv förare så är det viktigt att vara medveten om potentiella faror på vägen och att alltid vara förberedd på det oväntade. Genom att kontinuerligt skanna vägen framför och bakom dig samt i döda vinklar, kan du tidigt identifiera potentiella faror.',
+          'Att hålla lämpligt säkerhetsavstånd till fordonet framför samt anpassa din körning efter väderförhållanden, trafikflöde och vägkvalitet ger dig mer tid att reagera om något oväntat inträffar.',
+          'Eco-driving eller klimatsmart körning syftar till att köra på ett sätt som förbrukar så lite bränsle eller el som möjligt, att köra lugnt och kontrollerat och med god framförhållning. Några enkla tekniker inkluderar:',
+          { list: [
+            'Mjuk acceleration och inbromsning.',
+            'Hålla jämn hastighet inom hastighetsbegränsningarna.',
+            'Planera körning utifrån yttre omständigheter och ha rekommenderat lufttryck i däcken.',
+            'Undvika att köra runt med takbox eller tung last i onödan.',
+            'Serva fordonet enligt instruktionsboken.'
+          ] },
+          'Kom dock ihåg att trafiksäkerhet alltid prioriteras högre än att köra klimatsmart.'
         ]
       },
       {
         type: 'dragdrop',
-        heading: 'Rätt teknik – rätt situation',
-        instruction: 'Dra varje körtekniskt råd till rätt kategori: "Sparar bränsle" eller "Ökar förbrukning".',
+        heading: 'Klimatsmart körning',
+        instruction: 'Dra varje körsätt till rätt kategori enligt utbildningens råd om eco-driving.',
         items: [
-          { id: 'item1', label: 'Tidig gaslyftning inför rödljus', correct: 'sparar' },
-          { id: 'item2', label: 'Tomgångskörning i mer än 1 minut', correct: 'okar' },
-          { id: 'item3', label: 'Köra på högsta lämplig växel', correct: 'sparar' },
-          { id: 'item4', label: 'Snabb acceleration från stopp', correct: 'okar' },
-          { id: 'item5', label: 'Hålla jämn hastighet på motorväg', correct: 'sparar' },
-          { id: 'item6', label: 'Lågt däcktryck i alla fyra däck', correct: 'okar' }
+          { id: 'ec1', label: 'Mjuk acceleration och inbromsning', correct: 'spar' },
+          { id: 'ec2', label: 'Jämn hastighet inom hastighetsgränsen', correct: 'spar' },
+          { id: 'ec3', label: 'Rekommenderat lufttryck i däcken', correct: 'spar' },
+          { id: 'ec4', label: 'Serva fordonet enligt instruktionsboken', correct: 'spar' },
+          { id: 'ec5', label: 'Takbox eller tung last i onödan', correct: 'okar' },
+          { id: 'ec6', label: 'Snabba ryck och hårda inbromsningar', correct: 'okar' }
         ],
         zones: [
-          { id: 'sparar', label: '🌿 Sparar bränsle' },
-          { id: 'okar', label: '🔥 Ökar förbrukning' }
+          { id: 'spar', label: '🌿 Klimatsmart körning' },
+          { id: 'okar', label: '🔥 Ökar förbrukningen' }
         ],
-        successFb: 'Utmärkt! Du känner till de viktigaste teknikerna för eco-driving. Kom ihåg: förutseende körning sparar bränsle OCH ökar säkerheten.'
+        successFb: ' Mjuk, jämn och förutseende körning med rätt däcktryck och ett servat fordon förbrukar mindre – och kom ihåg att trafiksäkerheten alltid går före.'
+      },
+      {
+        type: 'truefalse',
+        heading: 'Sant eller falskt?',
+        statement: 'Om du måste välja är det viktigare att köra klimatsmart än att köra trafiksäkert.',
+        correct: false,
+        fb: 'Fel. Kom ihåg att trafiksäkerhet alltid prioriteras högre än att köra klimatsmart.'
       }
     ]
   },
 
   // ─────────────────────────────────────────────────────────────
-  // 5. VID OLYCKA
+  // 4. AVSNITT 3 – VID OLYCKA
   // ─────────────────────────────────────────────────────────────
   {
     id: 'vid-olycka',
@@ -205,49 +216,57 @@ const COURSE = [
     steps: [
       {
         type: 'video',
-        heading: 'Hur agerar du vid en olycka?',
-        videoSrc: 'assets/vid-olycka.mp4',
-        poster: 'assets/olycka-poster.jpg',
-        duration: '2:20',
-        suggestion: 'Varningstriangel uppsatt på väg, förare som hjälper till vid haveri – trygg, handlingskraftig bild',
+        heading: 'Vid olycka',
+        videoSrc: 'assets/olycka.mp4',
+        suggestion: 'Varningstriangel uppsatt på väg, förare som hjälper till vid haveri',
         manus: [
-          'Att hamna i eller vid en trafikolycka är en stressad situation. De beslut du tar de första minuterna kan avgöra om någon överlever.',
-          'Steg ett: Säkra olycksplatsen. Slå på varningsblinkers, bär reflexväst och placera ut varningstriangel minst 50 meter bakom olyckan – 100 meter på motorväg.',
-          'Steg två: Ring 112. Uppge plats, antal skadade och om det finns risk för brand eller farligt gods. Håll linjen öppen om larmpersonalen ber om det.',
-          'Steg tre: Hjälp de skadade – men flytta inte en olycksdrabbad person om det inte är absolut nödvändigt av säkerhetsskäl. Felaktig förflyttning kan förvärra rygg- och nackskador.',
-          'Om en person är medvetslös men andas, lägg dem i stabilt sidoläge.',
-          'Om personen inte andas och du är utbildad – starta HLR och fortsätt tills ambulansen anländer.',
-          'Steg fyra: Dokumentera. Fotografera platsen, skadorna och inblandade fordon – detta underlättar skadereglering.',
-          'Steg fem: Anmäl till försäkringsbolaget inom 24 timmar.'
+          'Att veta hur man agerar i en nödsituation kan vara avgörande för att minska skador och till och med rädda liv. Vid allvarliga skador ring alltid 112. Om du är involverad i en trafikolycka är det viktigt att kunna påvisa vad som hände, detta ökar din möjlighet till rätt skadeersättning och gör att skaderegleringen går snabbare.',
+          { h: 'Att tänka på vid skada' },
+          { list: [
+            'Dokumentera olyckan genom att ta bilder på skadorna och olycksplatsen ur olika vinklar. Notera tid, datum, plats och andra relevanta detaljer.',
+            'Skriv upp registreringsnummer på eventuella fordon som är involverade och ta foto på motpartens körkort.',
+            'Samla vittnesmål: Om det finns vittnen till olyckan, be om deras kontaktuppgifter.',
+            'Anmäl skadan: Anmäl skadan till ditt försäkringsbolag så snart som möjligt.'
+          ] },
+          { h: 'Uppföljning efter skada' },
+          'För att dra lärdom av skador som inträffat och för att minska risken att ytterligare skador sker är det viktigt med uppföljning. Ett företag som har koll på och följer upp sina skador kan informera sina anställda i förebyggande syfte och på så sätt öka medvetenheten om risker i trafiken hos samtliga förare.'
         ]
       },
       {
         type: 'scenario',
-        heading: 'Scenario: Du hittar en olycka',
-        intro: 'Du kör förbi en olycka på en tvåfältsväg. Två bilar har krockat. En person sitter kvar i bilen, en annan person ligger på marken utanför fordonet. Inga andra har stannat ännu.',
-        question: 'Vad är din första prioritet?',
+        heading: 'Scenario: Du är med om en olycka',
+        intro: 'Du har varit inblandad i en trafikolycka. En person verkar allvarligt skadad.',
+        question: 'Vad är det första du ska göra?',
         options: [
-          { text: 'Fotografera olycksplatsen för försäkringsändamål', correct: false, fb: 'Dokumentation är viktig, men det är inte ditt första steg. Säkra platsen och rädda liv först.' },
-          { text: 'Säkra platsen och ring 112 omedelbart', correct: true, fb: 'Rätt. Varningsblinkers, reflexväst, varningstriangel – och ring 112. Berätta plats, antal skadade och om det finns bränsleutsläpp. Allt annat kommer efter.' },
-          { text: 'Flytta de skadade från fordonen omedelbart', correct: false, fb: 'Fel. Flytta aldrig skadade om det inte finns omedelbar livsfara (brand, drunkning). Felaktig förflyttning kan förvärra rygg- och nackskador allvarligt.' },
-          { text: 'Vänta på att någon annan stannar och tar ansvar', correct: false, fb: 'Som förare har du lagstadgad hjälpplikt vid olycka. Du ska stanna och hjälpa till efter förmåga.' }
+          { text: 'Ring 112 – vid allvarliga skador ska du alltid larma först', correct: true, fb: 'Rätt. Vid allvarliga skador ska du alltid ringa 112. Därefter handlar det om att kunna påvisa vad som hände – dokumentera, anteckna och anmäla.' },
+          { text: 'Börja fota skadorna för försäkringen', correct: false, fb: 'Dokumentation är viktig, men vid allvarliga skador ska du alltid ringa 112 först.' },
+          { text: 'Köra vidare och ringa försäkringsbolaget senare', correct: false, fb: 'Nej. Vid allvarliga skador måste du larma 112. Att kunna påvisa vad som hände kommer sedan.' },
+          { text: 'Vänta på att någon annan tar kommandot', correct: false, fb: 'Nej. Vid allvarliga skador ska 112 ringas omedelbart.' }
         ]
       },
       {
         type: 'quiz',
-        question: 'Hur långt bakom olycksplatsen ska varningstriangeln placeras på en motorväg?',
+        heading: 'Dokumentera skadan',
+        question: 'Vad bör du göra för att kunna påvisa vad som hände vid en trafikolycka?',
         options: [
-          { text: '25 meter', correct: false, fb: '25 meter är alldeles för kort på en motorväg där fordonen håller hög fart.' },
-          { text: '50 meter', correct: false, fb: '50 meter är minimikravet på vanlig väg. På motorväg gäller minst 100 meter.' },
-          { text: '100 meter', correct: true, fb: 'Rätt. På motorväg och likartade vägar med hög hastighet ska triangeln placeras minst 100 meter bakom olyckan för att ge tillräcklig varningstid.' },
-          { text: '200 meter', correct: false, fb: '200 meter kan vara motiverat i vissa situationer, men minimikravet på motorväg är 100 meter.' }
+          { text: 'Fota skador och plats ur olika vinklar, notera tid/datum/plats, anteckna registreringsnummer och ta foto på motpartens körkort', correct: true, fb: 'Rätt. Bilder ur olika vinklar, tid, datum, plats, registreringsnummer, foto på motpartens körkort och vittnens kontaktuppgifter ökar din möjlighet till rätt skadeersättning och gör skaderegleringen snabbare.' },
+          { text: 'Det räcker att komma ihåg händelsen och berätta för försäkringsbolaget', correct: false, fb: 'Osäkert. Att kunna påvisa vad som hände med bilder och anteckningar ökar din möjlighet till rätt ersättning.' },
+          { text: 'Endast anteckna ditt eget registreringsnummer', correct: false, fb: 'Inte tillräckligt. Notera även motpartens uppgifter, ta foto på motpartens körkort och samla vittnen.' },
+          { text: 'Flytta fordonen direkt och städa platsen innan du fotar', correct: false, fb: 'Nej. Dokumentera först – bilder på skadorna och olycksplatsen ur olika vinklar är värdefulla.' }
         ]
+      },
+      {
+        type: 'truefalse',
+        heading: 'Sant eller falskt?',
+        statement: 'Du bör anmäla skadan till ditt försäkringsbolag så snart som möjligt.',
+        correct: true,
+        fb: 'Rätt. Anmäl skadan till ditt försäkringsbolag så snart som möjligt. Företag som följer upp sina skador kan dessutom arbeta förebyggande och öka medvetenheten hos sina förare.'
       }
     ]
   },
 
   // ─────────────────────────────────────────────────────────────
-  // 6. VILTOLYCKOR
+  // 5. AVSNITT 4 – VILTOLYCKOR
   // ─────────────────────────────────────────────────────────────
   {
     id: 'viltolyckor',
@@ -257,48 +276,65 @@ const COURSE = [
     steps: [
       {
         type: 'video',
-        heading: 'Möten med vilt på vägen',
-        videoSrc: 'assets/viltolyckor.mp4',
-        poster: 'assets/vilt-poster.jpg',
-        duration: '2:05',
+        heading: 'Viltolyckor',
+        videoSrc: 'assets/vilt.mp4',
         suggestion: 'Skymningslandskap med vilt invid vägen, varningsskylt för älg',
         manus: [
-          'Sverige har ett av Europas tätaste viltstammar, och varje år inträffar ungefär 250 000 registrerade viltolyckor på svenska vägar.',
-          'Älg, rådjur och vildsvin är de vanligaste inblandade djuren. En kollision med en älg är livsfarlig – djuret väger 300–500 kg och hamnar rakt in i kupén vid en frontalkrock.',
-          'Risken är störst under gryning och skymning, när viltet rör sig mest och sikten är sämst. Oktober och november är statistiskt de farligaste månaderna.',
-          'Det viktigaste du kan göra är att anpassa hastigheten i skogsrika områden och på viltrika vägar, särskilt i halvdager.',
-          'Skärp uppmärksamheten och scanna vägrenen kontinuerligt. Vilt rör sig sällan ensamt – ser du ett rådjur, bromsa och förvänta dig fler.',
-          'Om kollision är oundviklig: håll ratten stadigt, bromsa kontrollerat och försök undvika att svänga våldsamt – det kan orsaka singelolycka.',
-          'Efter en viltolycka: stanna och anmäl till polisen inom 24 timmar – det är lagstadgat. Märk platsen med en gren eller liknande om djuret försvunnit in i skogen.'
+          'Viltolyckor utgör en betydande risk för trafiksäkerheten, särskilt i områden där djur ofta korsar vägar. Därför är det viktigt att:',
+          { list: [
+            'Vara uppmärksam på varningsskyltar som indikerar områden där vilda djur ofta passerar, längs med skogskanter, åkrar, sjöar samt där viltstängsel börjar eller slutar.',
+            'Sänka hastigheten i markerade riskområden, särskilt under skymning och gryning då djur är mest aktiva.',
+            'Använda helljus när det är möjligt på natten för att se och bli sedd av vilda djur i god tid.'
+          ] },
+          { h: 'Om du ser ett djur på vägen' },
+          { list: [
+            'Bromsa kontrollerat och försök att undvika plötsliga undanmanövrar som kan leda till att du förlorar kontrollen över fordonet.',
+            'Tuta om det är säkert att göra så för att skrämma bort djuret från vägen.',
+            'Tänk på att många djur är flockdjur – fler än ett djur kan dyka upp.'
+          ] },
+          { h: 'Efter en viltolycka' },
+          { list: [
+            'Stanna säkert och markera olycksplatsen, gärna med en viltolycksremsa. Sätt ut varningstriangel.',
+            'Kontakta polisen för att rapportera olyckan. Detta är ofta ett lagkrav och hjälper till att kartlägga viltolycksstatistik.',
+            'Fotografera olycksplatsen om det är möjligt för att underlätta skadeanmälan till ditt försäkringsbolag.'
+          ] }
         ]
       },
       {
         type: 'scenario',
-        heading: 'Scenario: Älg på vägen',
-        intro: 'Du kör i 80 km/h på en skogsväg en oktoberkväll. Plötsligt kliver en älg ut på vägen 60 meter framför dig.',
-        question: 'Vad gör du?',
+        heading: 'Scenario: Djur på vägen',
+        intro: 'I skymningen ser du plötsligt ett rådjur som korsar vägen framför dig.',
+        question: 'Hur bör du agera?',
         options: [
-          { text: 'Bromsar hårt och svänger våldsamt om älgen', correct: false, fb: 'Fel. Att svänga våldsamt vid hög hastighet riskerar att bilen tappar kontroll eller krockar med ett träd. Singelolyckor kan vara lika dödliga som viltolyckor.' },
-          { text: 'Bromsar så hårt som möjligt och håller ratten stadigt', correct: true, fb: 'Rätt. Bromsa maximalt och håll fordonet rakt. Om kollision inte kan undvikas är ett kontrollerat möte bättre än att tappa kontrollen helt.' },
-          { text: 'Tutar kraftigt och accelererar förbi', correct: false, fb: 'Fel. Tutan kan skrämma djuret åt fel håll. Acceleration är farligt eftersom det minskar reaktionstiden.' },
-          { text: 'Blinkar med helljusen för att skrämma bort älgen', correct: false, fb: 'Blinkande ljus kan desorienter djuret och göra det mer oförutsägbart. Bromsa kontrollerat är rätt åtgärd.' }
+          { text: 'Bromsa kontrollerat, undvik tvära undanmanövrar och var beredd på att fler djur kan följa', correct: true, fb: 'Rätt. Bromsa kontrollerat och undvik plötsliga undanmanövrar som kan få dig att tappa kontrollen. Många djur är flockdjur – fler än ett kan dyka upp.' },
+          { text: 'Tvärbromsa och väj kraftigt åt sidan', correct: false, fb: 'Nej. Plötsliga undanmanövrar kan leda till att du förlorar kontrollen över fordonet. Bromsa kontrollerat.' },
+          { text: 'Accelerera förbi innan djuret hinner fram', correct: false, fb: 'Nej. Sänk farten och bromsa kontrollerat – och räkna med att fler djur kan följa.' },
+          { text: 'Räkna med att faran är över så fort det första djuret passerat', correct: false, fb: 'Nej. Många djur är flockdjur – fler än ett djur kan dyka upp.' }
         ]
       },
       {
         type: 'quiz',
-        question: 'Vad är du SKYLDIG att göra efter en viltolycka om djuret springer iväg?',
+        heading: 'Efter en viltolycka',
+        question: 'Vad ska du göra efter en viltolycka?',
         options: [
-          { text: 'Ingenting – djuret är borta', correct: false, fb: 'Fel. Även om djuret försvinner in i skogen finns lagstadgad skyldighet att anmäla olyckan.' },
-          { text: 'Ringa försäkringsbolaget direkt på plats', correct: false, fb: 'Försäkringsanmälan är viktig men inte den lagstadgade skyldigheten. Polisanmälan är det primära kravet.' },
-          { text: 'Anmäla till polisen inom 24 timmar och märka platsen', correct: true, fb: 'Rätt. Du är skyldig att polisanmäla viltolyckan inom 24 timmar. Märk gärna ut platsen där djuret försvann in i skogen så att jägare kan spåra och avliva skadat vilt.' },
-          { text: 'Söka igenom skogen efter djuret', correct: false, fb: 'Du ska inte söka igenom skogen på egen hand – det är jägarnas uppgift. Din skyldighet är att anmäla till polisen.' }
+          { text: 'Stanna säkert, markera platsen och kontakta polisen för att rapportera olyckan', correct: true, fb: 'Rätt. Stanna säkert, markera olycksplatsen (gärna med en viltolycksremsa) och sätt ut varningstriangel. Kontakta polisen – det är ofta ett lagkrav – och fotografera platsen för skadeanmälan.' },
+          { text: 'Köra vidare om bilen fortfarande går att framföra', correct: false, fb: 'Nej. Du ska stanna säkert, markera platsen och kontakta polisen – att rapportera är ofta ett lagkrav.' },
+          { text: 'Endast ringa försäkringsbolaget', correct: false, fb: 'Inte tillräckligt. Kontakta polisen för att rapportera olyckan; fotografera även platsen för skadeanmälan.' },
+          { text: 'Flytta djuret från vägen och fortsätta', correct: false, fb: 'Nej. Markera platsen, sätt ut varningstriangel och kontakta polisen.' }
         ]
+      },
+      {
+        type: 'truefalse',
+        heading: 'Sant eller falskt?',
+        statement: 'Ser du ett djur vid vägen kan du räkna med att det är ensamt.',
+        correct: false,
+        fb: 'Fel. Många djur är flockdjur – ser du ett djur kan fler dyka upp. Var fortsatt uppmärksam.'
       }
     ]
   },
 
   // ─────────────────────────────────────────────────────────────
-  // 7. GLASSKADOR
+  // 6. AVSNITT 5 – GLASSKADOR
   // ─────────────────────────────────────────────────────────────
   {
     id: 'glasskador',
@@ -308,43 +344,61 @@ const COURSE = [
     steps: [
       {
         type: 'video',
-        heading: 'Glasskador – mer än ett estetiskt problem',
-        videoSrc: 'assets/glasskador.mp4',
-        poster: 'assets/glas-poster.jpg',
-        duration: '1:50',
+        heading: 'Glasskador',
+        videoSrc: 'assets/glas.mp4',
         suggestion: 'Närbild på stenspricka i vindruta, reparationsverktyg',
         manus: [
-          'Glasskador är en av de vanligaste skadeorsakerna i bilförsäkringar. Stensprickor och stenskott är en naturlig del av att köra bil – men hur du hanterar dem spelar stor roll.',
-          'En liten stenspricka kan repareras om den är under 4 centimeter och inte befinner sig i förarens direkta synfält. Reparation tar 30 minuter och kostar en bråkdel av ett helrutebyte.',
-          'Men låter du sprickan växa – vilket sker snabbt vid temperaturväxlingar och vibrationer – behöver hela rutan bytas ut.',
-          'Det kostar mer, tar längre tid och kräver i regel att bilen inte körs förrän limmet härdat.',
-          'Sprickor i förarens synfält är alltid skäl för omedelbart rutebyte, eftersom de skapar reflexer och förvrängning som påverkar sikten.',
-          'Kontrollera vindrutans skick regelbundet. En sprucken ruta försämrar även krockskyddet – vindruteglaset är en del av karossens hållfasthet och airbagfunktionen.',
-          'Kontakta alltid ditt försäkringsbolag innan reparation eller byte – glasskador täcks ofta av vagnskadeförsäkringen utan självrisk.'
+          'Stenskott på vindrutan är den vanligaste orsaken till skador på ett fordon. Ett stenskott kan snabbt utvecklas till en större spricka i glaset som kräver byte av hela vindrutan om det inte åtgärdas i tid.',
+          'Vid låga utomhustemperaturer ökar risken för en större spricka i vindrutan efter ett stenskott då varm luft inifrån fordonet möter kall luft utifrån vilket får spänningen i rutan att öka.',
+          { h: 'Förebyggande åtgärder' },
+          { list: [
+            'Håll avstånd till framförvarande fordon, särskilt lastbilar och fordon på grusvägar, för att minska risken för stenskott.',
+            'Sänk hastigheten på grusvägar eller vägar med löst underlag.',
+            'Utrusta fordonet med stenskottsplåster som skyddar mot att smuts och fukt tränger in i glaset och minskar risken att ett stenskott övergår till en spricka.'
+          ] },
+          { h: 'Vid stenskott' },
+          { list: [
+            'Kontrollera skadan. Ett litet stenskott kan ofta lagas, men större sprickor kan kräva ett vindrutebyte.',
+            'Applicera stenskottsplåster.',
+            'Reparera stenskottet snarast hos en glasverkstad för att förhindra en större spricka i glaset som ej går att reparera. Att laga ett stenskott sparar både tid och pengar samt innebär en mindre belastning på miljön.'
+          ] }
         ]
       },
       {
         type: 'quiz',
-        question: 'Du märker en stenspricka på 3 cm i nedre hörnet av vindruteglaset, utanför förarens synfält. Vad bör du göra?',
+        heading: 'Varför växer sprickan?',
+        question: 'Varför ökar risken för en större spricka i vindrutan vid låga utomhustemperaturer?',
         options: [
-          { text: 'Ignorera det – sprickor i hörnet är ofarliga', correct: false, fb: 'Fel. Även små sprickor kan växa snabbt vid temperaturväxlingar. Ignorerar du det riskerar du ett kostsamt helrutebyte.' },
-          { text: 'Boka reparation snarast – sprickan kan repareras', correct: true, fb: 'Rätt. En spricka under 4 cm utanför synfältet kan i regel repareras. Reparation är snabb, billig och stöds av de flesta försäkringar utan självrisk. Agera innan sprickan växer.' },
-          { text: 'Byta hela rutan direkt för säkerhets skull', correct: false, fb: 'Onödigt i det här läget. En liten spricka utanför synfältet kan repareras – rutebyte behövs bara om sprickan är för stor eller sitter i synfältet.' },
-          { text: 'Tejpa över sprickan tills det passar att laga', correct: false, fb: 'Tejp är ingen lösning – den förhindrar inte sprickan från att växa och skapar egna synproblem. Boka reparation.' }
+          { text: 'Varm luft inifrån fordonet möter kall luft utifrån, vilket ökar spänningen i rutan', correct: true, fb: 'Rätt. Vid låga temperaturer möter den varma luften inifrån den kalla luften utifrån och spänningen i rutan ökar – då kan ett stenskott snabbt växa till en spricka.' },
+          { text: 'Glaset krymper så att stenskottet trycks ihop', correct: false, fb: 'Nej. Det är temperaturskillnaden mellan varm luft inne och kall luft ute som ökar spänningen i rutan.' },
+          { text: 'Kylan gör glaset mjukare', correct: false, fb: 'Nej. Det handlar om spänning från temperaturskillnaden, inte att glaset blir mjukt.' },
+          { text: 'Vinterdäck ökar vibrationerna', correct: false, fb: 'Nej. Det är temperaturskillnaden som ökar spänningen i rutan.' }
+        ]
+      },
+      {
+        type: 'scenario',
+        heading: 'Scenario: Stenskott på motorvägen',
+        intro: 'Du kör bakom en lastbil på motorvägen och får ett stenskott i vindrutan.',
+        question: 'Vad är rätt enligt utbildningen?',
+        options: [
+          { text: 'Håll avstånd till tunga fordon och reparera stenskottet snarast hos en glasverkstad', correct: true, fb: 'Rätt. Håll avstånd, särskilt till lastbilar och på grusvägar. Ett litet stenskott kan ofta lagas – reparera det snarast hos en glasverkstad innan det växer till en spricka som inte går att reparera. Det sparar tid, pengar och miljö.' },
+          { text: 'Vänta tills stenskottet blir en spricka innan du gör något', correct: false, fb: 'Nej. Reparera snarast – växer stenskottet till en större spricka kan hela vindrutan behöva bytas.' },
+          { text: 'Ett stenskott behöver aldrig åtgärdas', correct: false, fb: 'Fel. Ett litet stenskott kan ofta lagas, men obehandlat kan det snabbt utvecklas till en spricka som kräver byte av hela rutan.' },
+          { text: 'Öka farten för att passera lastbilen fortare', correct: false, fb: 'Nej. Sänk snarare farten och håll avstånd, särskilt på grusvägar och bakom tunga fordon.' }
         ]
       },
       {
         type: 'truefalse',
         heading: 'Sant eller falskt?',
-        statement: 'Vindruteglaset är en del av bilens strukturella krocksäkerhet och påverkar airbagfunktionen.',
+        statement: 'Ett litet stenskott bör repareras snarast, innan det hinner växa till en spricka som inte går att laga.',
         correct: true,
-        fb: 'Sant. Vindruteglaset är limmerat och bidrar till karossens styvhet. Vid frontalkrock fungerar det som ett stöd för airbagexpansionen. En sprucken vindruta försämrar därför skyddet vid kollision.'
+        fb: 'Rätt. Ett litet stenskott kan ofta lagas, men en större spricka kan kräva byte av hela vindrutan. Att laga i tid sparar tid, pengar och miljö.'
       }
     ]
   },
 
   // ─────────────────────────────────────────────────────────────
-  // 8. STÖLDSKADOR
+  // 7. AVSNITT 6 – STÖLDSKADOR
   // ─────────────────────────────────────────────────────────────
   {
     id: 'stoldskador',
@@ -354,52 +408,54 @@ const COURSE = [
     steps: [
       {
         type: 'video',
-        heading: 'Skydda ditt fordon mot stöld',
-        videoSrc: 'assets/stoldskydd.mp4',
-        poster: 'assets/stold-poster.jpg',
-        duration: '2:00',
+        heading: 'Stöldskador',
         suggestion: 'Bil med larm, lås och säkerhetsdekal – trygg parkeringsbild',
         manus: [
-          'Fordonstöld har ökat i Sverige under de senaste åren, och tjuvar blir allt mer sofistikerade.',
-          'Keyless-stöld, även kallad relay attack, har blivit vanligt förekommande. Tjuvar förstärker signalen från din nyckel inne i hemmet och öppnar bilen utan att någonsin ha sett nyckeln.',
-          'Förvara nycklar i en signalblockerande plånbok eller metallbox hemma, helst inte nära ytterdörren.',
-          'Klassiska stöldskydd fungerar fortfarande: rattlås, mekaniska lås på pedaler eller växelspak. Synliga mekaniska hinder är en avskräckare.',
-          'GPS-tracker är ett värdefullt komplement – det stoppar inte stölden men ökar chansen att fordonet återfinns.',
-          'Lämna aldrig värdesaker synliga i bilen. En väska, laptop eller GPS som syns i kupén är en inbjudan till inbrott.',
-          'Välj välupplysta och övervakade parkeringsplatser när det är möjligt.',
-          'Kontrollera att din försäkring täcker det du behöver – tilläggsförsäkring för inbyggd GPS, arbetsredskap eller last kan vara motiverat beroende på vad du regelbundet transporterar.'
+          'Den vanligaste typen av stöldskada är att något stjäls ur eller från ett fordon. Fordonsdelar som ratt, airbag, navigationssystem och strålkastare är oftast attraktiva. Dessvärre är det väldigt få stölder och försök till stölder som klaras upp och därför är det av extra vikt att kunna motverka dessa i förebyggande syfte.',
+          { h: 'Tips och råd för att förebygga och förhindra stöld av fordon och fordonsdelar' },
+          { list: [
+            'Lås alltid fordonet – tillfället gör tjuven.',
+            'Lämna aldrig stöldbegärlig utrustning i fordonet.',
+            'Se till att fordonets stöldskydd är aktiverat.',
+            'Använd rattkrycka.',
+            'Parkera fordonet om möjligt i garage eller på en väl upplyst plats, gärna med god insyn då detta minskar risken för inbrott eller stöld.',
+            'Stöldmärk fordonet och fordonsutrustning med till exempel DNA-märkning.',
+            'Installera en spårsändare.',
+            'Förvara keylessnyckel i ett signalskyddande fodral eller plåtlåda som stör ut signaler utifrån för att undvika så kallade reläattacker.',
+            'Kontrollera alltid att fordonet faktiskt är låst när du parkerat.'
+          ] }
         ]
       },
       {
         type: 'dragdrop',
-        heading: 'Effektivt stöldskydd',
-        instruction: 'Dra varje åtgärd till rätt kategori: "Förebygger stöld" eller "Minskar inte risken".',
+        heading: 'Skydda fordonet mot stöld',
+        instruction: 'Dra varje åtgärd till rätt kategori enligt utbildningens råd.',
         items: [
-          { id: 'st1', label: 'Förvara nyckel i metallbox hemma', correct: 'fore' },
-          { id: 'st2', label: 'Lämna väska synlig på baksätet', correct: 'minskar-ej' },
-          { id: 'st3', label: 'Rattlås monterat på styret', correct: 'fore' },
-          { id: 'st4', label: 'Parkera nära ytterdörren hemma', correct: 'minskar-ej' },
-          { id: 'st5', label: 'GPS-tracker monterad i fordonet', correct: 'fore' },
-          { id: 'st6', label: 'Nyckel hänger vid ytterdörren', correct: 'minskar-ej' }
+          { id: 'st1', label: 'Lås alltid fordonet', correct: 'skydd' },
+          { id: 'st2', label: 'Förvara keyless-nyckeln i ett signalskyddande fodral', correct: 'skydd' },
+          { id: 'st3', label: 'Använd rattkrycka', correct: 'skydd' },
+          { id: 'st4', label: 'Installera en spårsändare', correct: 'skydd' },
+          { id: 'st5', label: 'Lämna stöldbegärlig utrustning synlig i fordonet', correct: 'risk' },
+          { id: 'st6', label: 'Lämna fordonet olåst en kort stund', correct: 'risk' }
         ],
         zones: [
-          { id: 'fore', label: '🔒 Förebygger stöld' },
-          { id: 'minskar-ej', label: '⚠️ Minskar inte risken' }
+          { id: 'skydd', label: '🔒 Förebygger stöld' },
+          { id: 'risk', label: '⚠️ Ger inget skydd' }
         ],
-        successFb: 'Bra jobbat! Kom ihåg: lager-på-lager-principen fungerar även för stöldskydd. Kombinera mekaniska hinder, signalblockering och GPS-tracking.'
+        successFb: ' Lås alltid, lämna inget stöldbegärligt framme, aktivera stöldskyddet, använd rattkrycka, parkera ljust, DNA-märk och installera spårsändare – och förvara keyless-nyckeln signalskyddat. Tillfället gör tjuven.'
       },
       {
         type: 'truefalse',
         heading: 'Sant eller falskt?',
-        statement: 'Keyless-stöld (relay attack) kan förhindras genom att förvara bilnyckeln i en signalblockerande metallbox.',
+        statement: 'Att förvara keyless-nyckeln i ett signalskyddande fodral eller plåtlåda skyddar mot så kallade reläattacker.',
         correct: true,
-        fb: 'Sant. En Faraday-box eller signalblockerande plånbok förhindrar att biltjuvar kan förstärka och vidarebefordra nyckelns signal. Enkelt, billigt och effektivt.'
+        fb: 'Rätt. Ett signalskyddande fodral eller en plåtlåda stör ut signalen utifrån och försvårar reläattacker, där tjuvar fångar upp och förstärker nyckelns signal.'
       }
     ]
   },
 
   // ─────────────────────────────────────────────────────────────
-  // 9. VINTERVÄGLAG
+  // 8. AVSNITT 7 – VINTERVÄGLAG
   // ─────────────────────────────────────────────────────────────
   {
     id: 'vinter',
@@ -409,97 +465,88 @@ const COURSE = [
     steps: [
       {
         type: 'video',
-        heading: 'Körning i vinter- och halkförhållanden',
-        videoSrc: 'assets/vinterkörning.mp4',
-        poster: 'assets/vinter-poster.jpg',
-        duration: '2:25',
+        heading: 'Vinterväglag',
         suggestion: 'Bil på snöig väg, vinterljus, snöplog i bakgrunden',
         manus: [
-          'Vinterväglag innebär en dramatisk förändring av fordonets köregenskaper. Bromssträckan på is kan vara tio gånger längre än på torr asfalt.',
-          'Vinterdäck är lagstadgade i Sverige under vintertid och är skillnaden mellan att klara en situation och att tappa kontrollen.',
-          'Men även med bra däck gäller andra hastigheter och säkerhetsmarginaler. Öka alltid avståndet till framförvarande fordon.',
-          'Svår halka märks inte alltid. Svart is – vattenfilm på asfalten – syns knappt men är extremt halt. Var extra försiktig på broar och i skuggor där temperaturen sjunker snabbare.',
-          'Starta mjukt. Gaspådrag vid start orsakar hjulspin, som sliter däcken och ökar risken att halka av vägen.',
-          'Om bilen börjar glida: ta foten från gasen, håll ratten och styr mot greppet. Undvik panikbromsning med konventionella bromsar – ABS hjälper men är ingen mirakelkur.',
-          'Förberedelse är allt. Kontrollera fordonet inför vintersäsongen: däck, batteri, kylvätska, spolarvätska och vindrutetorkare.',
-          'Se till att rutan är helt avfrostad och fri från snö innan du ger dig av. Det är ett lagkrav – och en säkerhetsfråga.'
+          'Vinterperioden i Sverige är lång och väderförutsättningarna kan snabbt variera och medföra ökade risker i trafiken. Vid försämrat väglag krävs ännu större uppmärksamhet av dig som förare att anpassa ditt körsätt till rådande situation och hålla extra avstånd till framförvarande fordon. Undvik om möjligt att köra ditt fordon vid risk för svåra väderförhållanden, särskilt om vädervarningar har gått ut.',
+          { h: 'Tips för att vara förberedd för vintern' },
+          { list: [
+            'Var ute i god tid och skifta till vinterdäck.',
+            'Kontrollera mönsterdjup och lufttryck på samtliga däck.',
+            'Se till att vindrutetorkarna inte är utslitna.',
+            'Se till att fordonets batteri är i gott skick.',
+            'Fyll på med frostskyddad spolarvätska och kontrollera torkarblad.',
+            'Smörj fordonets lås och lister.',
+            'Utrusta gärna fordonet med: Isskrapa, snöborste, spade, startkablar, ficklampa, varma handskar och kläder, reflexväst, portabel mobilladdare, filt, vatten, nödproviant, första hjälpen-kit, värmeljus och tändstickor.'
+          ] }
         ]
       },
       {
         type: 'dragdrop',
-        heading: 'Vinterberedskap – rätt eller fel åtgärd?',
-        instruction: 'Dra varje åtgärd till rätt kategori: "Viktig vinterkontroll" eller "Onödigt eller felaktigt".',
+        heading: 'Förberedd för vintern',
+        instruction: 'Dra varje åtgärd till rätt kategori enligt utbildningens vinterråd.',
         items: [
-          { id: 'v1', label: 'Kontrollera däckmönsterdjup (≥3 mm)', correct: 'viktig' },
-          { id: 'v2', label: 'Kör på sommardäck med bra tryck', correct: 'fel' },
-          { id: 'v3', label: 'Avfrosta hela rutan innan avfärd', correct: 'viktig' },
-          { id: 'v4', label: 'Fylla på spolarvätska för sommar', correct: 'fel' },
-          { id: 'v5', label: 'Kontrollera batteriets kapacitet', correct: 'viktig' },
-          { id: 'v6', label: 'Öka hastigheten för att hämta in tid', correct: 'fel' }
+          { id: 'vi1', label: 'Skifta till vinterdäck i god tid', correct: 'ratt' },
+          { id: 'vi2', label: 'Kontrollera mönsterdjup och lufttryck', correct: 'ratt' },
+          { id: 'vi3', label: 'Fyll på frostskyddad spolarvätska', correct: 'ratt' },
+          { id: 'vi4', label: 'Se till att batteriet är i gott skick', correct: 'ratt' },
+          { id: 'vi5', label: 'Köra trots utfärdad vädervarning', correct: 'fel' },
+          { id: 'vi6', label: 'Behålla utslitna vindrutetorkare', correct: 'fel' }
         ],
         zones: [
-          { id: 'viktig', label: '✅ Viktig vinterkontroll' },
-          { id: 'fel', label: '❌ Onödigt eller felaktigt' }
+          { id: 'ratt', label: '✅ Rätt vinterberedskap' },
+          { id: 'fel', label: '❌ Olämpligt' }
         ],
-        successFb: 'Utmärkt! Vinterberedskap handlar om att inte ta genvägar. Kontrollera fordonet, anpassa farten och ge dig ut med marginal i tid.'
+        successFb: ' Vinterberedskap handlar om att vara ute i god tid: vinterdäck, rätt mönsterdjup och lufttryck, fungerande torkare, gott batteri, frostskyddad spolarvätska och smorda lås. Undvik om möjligt att köra vid vädervarning.'
       },
       {
-        type: 'quiz',
-        question: 'Hur många gånger längre kan bromssträckan vara på is jämfört med torr asfalt?',
-        options: [
-          { text: '2–3 gånger längre', correct: false, fb: 'Det är en kraftig underskattning. Skillnaden är dramatiskt större.' },
-          { text: '4–5 gånger längre', correct: false, fb: 'Fortfarande en underskattning. I praktiken kan skillnaden vara ännu mer extrem på ren is.' },
-          { text: 'Upp till 10 gånger längre', correct: true, fb: 'Rätt. På ren is vid låga temperaturer kan bromssträckan vara upp till 10 gånger längre än på torr asfalt vid samma hastighet. Det kräver helt andra säkerhetsmarginaler.' },
-          { text: 'Ungefär lika lång med ABS-bromsar', correct: false, fb: 'Fel. ABS-bromsar förhindrar låsning men eliminerar inte den fundamentalt sämre friktionen på is. Bromssträckan är fortfarande dramatiskt längre.' }
-        ]
+        type: 'truefalse',
+        heading: 'Sant eller falskt?',
+        statement: 'Vid risk för svåra väderförhållanden, särskilt om vädervarningar gått ut, bör du om möjligt undvika att köra.',
+        correct: true,
+        fb: 'Rätt. Vid försämrat väglag krävs större uppmärksamhet och extra avstånd – och vid risk för svåra väderförhållanden, särskilt med utfärdade vädervarningar, bör du om möjligt undvika att köra.'
       }
     ]
   },
 
   // ─────────────────────────────────────────────────────────────
-  // 10. BRANDSKYDDSKONTROLL
+  // 9. AVSNITT 8 – SAMMANFATTNING
   // ─────────────────────────────────────────────────────────────
   {
-    id: 'brand',
-    title: 'Brandskyddskontroll',
-    icon: '🧯',
-    color: '#FF6A39',
+    id: 'sammanfattning',
+    title: 'Sammanfattning',
+    icon: '🏁',
+    color: '#582C83',
     steps: [
       {
         type: 'video',
-        heading: 'Brand i fordon – förebygg och agera rätt',
-        videoSrc: 'assets/brand.mp4',
-        poster: 'assets/brand-poster.jpg',
-        duration: '2:00',
-        suggestion: 'Brandsläckare i fordon, varningssignal – utan dramatiska flambilder',
+        heading: 'Sammanfattning',
+        suggestion: 'Öppen väg framåt i dagsljus – en känsla av ansvar och framtidstro',
         manus: [
-          'Fordonsbrand är mer vanligt än många tror. I Sverige brinner ett fordon varje timme, dygnet runt.',
-          'De vanligaste orsakerna är tekniska fel i elsystemet, bränsleläckor och överhettning av motorkomponenter.',
-          'Förebygg brand med regelbunden service. Kontrollera slangars och kablars skick vid varje service. En sliten bränsleledning eller defekt elkabel kan orsaka brand utan förvarning.',
-          'Förvara aldrig brandfarliga vätskor – tändvätska, lösningsmedel, bränsle – i kupén eller bagageutrymmet.',
-          'En handbrandsläckare i fordonet är inte lagstadgad i Sverige men starkt rekommenderad, särskilt för yrkesfordon. Kontrollera att den har rätt klass – ABC-pulver eller CO2 är lämpliga.',
-          'Om bilen börjar brinna: stanna, stäng av motorn, lämna fordonet med alla passagerare omedelbart. Ta inte med dig värdesaker.',
-          'Ring 112. Försök inte släcka en stor brand själv – det är livsfarligt.',
-          'Om branden är liten och i startfasen och du har brandsläckare: använd den mot flammornas bas och håll dig undan röken.',
-          'Stå alltid på vindsidan och ha ryggen mot flyktriktningen.'
+          'Trafiksäkerhet är en ständigt pågående process som kräver kontinuerlig uppmärksamhet och förbättring. Tekniken utvecklas, nya trafikregler införs och kunskap hos allmänheten behöver löpande uppdateras.',
+          'Som förare har vi inte bara ansvar för vår egen säkerhet utan också för säkerheten hos andra trafikanter. Genom att tillämpa de principer och tekniker som presenterats i denna utbildning är du med och bidrar till en säkrare trafikmiljö.',
+          'Svenska riksdagen har beslutat att den så kallade Nollvisionen ska vara grunden för trafiksäkerhetsarbetet i Sverige. Detta innebär att på sikt ska ingen dödas eller skadas allvarligt inom vägtransportsystemet.',
+          'Insatser för att förbättra trafiksäkerheten och vägnätet görs kontinuerligt i samarbete mellan myndigheter, organisationer och företag. Men i slutändan så vilar ändå det enskilt största ansvaret på varje trafikant att individuellt bidra till förbättrad säkerhet.',
+          'Låt oss därför tillsammans arbeta för en framtid där säkerheten på vägarna är av prioritet för samtliga inblandade.'
         ]
       },
       {
         type: 'quiz',
-        question: 'Din bil börjar ryka från motorhuven under körning. Vad gör du FÖRST?',
+        heading: 'Nollvisionen',
+        question: 'Vad innebär Nollvisionen, som Sveriges riksdag beslutat ska vara grunden för trafiksäkerhetsarbetet?',
         options: [
-          { text: 'Öppnar motorhuven direkt för att se vad det är', correct: false, fb: 'Fel. Att öppna motorhuven kan ge branden mer syre och utlösa flammor mot dig. Stanna och evakuera fordonet först.' },
-          { text: 'Stannar säkert, stänger av motorn och lämnar bilen omedelbart', correct: true, fb: 'Rätt. Stanna säkert, stäng av tändningen (minskar elförsörjningen till eventuell brand) och evakuera alla omedelbart. Ring 112. Håll avstånd från fordonet.' },
-          { text: 'Fortsätter till närmaste bensinstation för hjälp', correct: false, fb: 'Fel. Du ska inte fortsätta köra med en möjlig brand. Stannar du vid en bensinstation med en brinnande bil kan konsekvenserna bli katastrofala.' },
-          { text: 'Häller vatten från vattenflaska på motorhuven', correct: false, fb: 'Vatten kan orsaka elskador, termisk chock och spridning av bränslebrand. Lämna fordonet och ring 112.' }
+          { text: 'Att på sikt ska ingen dödas eller skadas allvarligt inom vägtransportsystemet', correct: true, fb: 'Rätt. Nollvisionen innebär att på sikt ska ingen dödas eller skadas allvarligt i vägtransportsystemet.' },
+          { text: 'Att alla fordon ska vara utsläppsfria', correct: false, fb: 'Nej. Nollvisionen handlar om att ingen ska dödas eller skadas allvarligt i trafiken – inte om utsläpp.' },
+          { text: 'Att antalet olyckor ska halveras varje år', correct: false, fb: 'Nej. Visionen är att på sikt ska ingen dödas eller skadas allvarligt – inte en bestämd årlig minskning.' },
+          { text: 'Att hastighetsgränserna ska tas bort', correct: false, fb: 'Nej, tvärtom. Nollvisionen syftar till att ingen ska dödas eller skadas allvarligt i trafiken.' }
         ]
       },
       {
         type: 'truefalse',
         heading: 'Sant eller falskt?',
-        statement: 'Det är lagstadgat att ha en brandsläckare i privat personbil i Sverige.',
+        statement: 'Det enskilt största ansvaret för trafiksäkerheten vilar på myndigheterna, inte på den enskilda föraren.',
         correct: false,
-        fb: 'Falskt. Det finns inget lagkrav på brandsläckare i privatbilar i Sverige. Däremot är det starkt rekommenderat, och för vissa yrkesfordon och transportfordon finns krav. En handbrandsläckare av klass ABC kan rädda liv vid en tidig brand.'
+        fb: 'Fel. Insatser görs i samarbete mellan myndigheter, organisationer och företag – men i slutändan vilar det enskilt största ansvaret på varje trafikant att individuellt bidra till förbättrad säkerhet.'
       }
     ]
   }
