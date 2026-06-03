@@ -321,8 +321,12 @@ function renderRoad() {
 // Internal caption interval (video-driven manus captions). Only one step is
 // ever on screen, so a single timer handle is enough; cleared on step teardown.
 let _captionTimer = null;
+let _seqTimer = null;
+let _seqAudio = null;
 function stopCaptionTimer() {
   if (_captionTimer) { clearTimeout(_captionTimer); _captionTimer = null; }
+  if (_seqTimer) { clearTimeout(_seqTimer); _seqTimer = null; }
+  if (_seqAudio) { try { _seqAudio.pause(); } catch (_) {} _seqAudio = null; }
 }
 
 function renderCurrentStep() {
@@ -381,6 +385,9 @@ function renderStepBody(step, container, mIdx, sIdx) {
 // ─── Video step ───────────────────────────────────────────────
 
 function renderVideo(step, container, mIdx, sIdx) {
+  // Berättarröst uppdelad i sekvens (rubrik → paus → brödtext per segment)
+  if (step.audioSequence) { renderVideoSequence(step, container, mIdx, sIdx); return; }
+
   const fi = flatIdx(mIdx, sIdx);
   const alreadyDone = STATE.done.includes(fi);
   const hasAudio = !!step.audioSrc;
@@ -617,6 +624,196 @@ function renderVideo(step, container, mIdx, sIdx) {
   }
 }
 
+// ─── Video step med berättarröst i SEKVENS ────────────────────
+// Spelar en kedja av ljudklipp (rubrik → paus → brödtext, segment för segment)
+// ovanpå en loopande bakgrundsvideo. Textremsorna byts per klipp; längre brödtexter
+// roterar sina rader proportionellt mot klippets längd. När hela sekvensen är klar
+// fälls ett interaktivt avsnitt (t.ex. distraktionsbilden) in direkt under videon.
+function renderVideoSequence(step, container, mIdx, sIdx) {
+  const fi = flatIdx(mIdx, sIdx);
+  const alreadyDone = STATE.done.includes(fi);
+  const base = step.audioBase || '';
+  const seq  = step.audioSequence || [];
+  const hasReveal = !!step.reveal;
+  const revealAfter = hasReveal && step.reveal.revealAfterSequence !== false;
+
+  // ── Scen: loopande bakgrundsvideo + textremsa ──
+  const stage = document.createElement('div');
+  stage.className = 'video-stage';
+  container.appendChild(stage);
+
+  let videoEl = null;
+  if (step.videoSrc) {
+    videoEl = document.createElement('video');
+    videoEl.className = 'video-bg';
+    videoEl.src = step.videoSrc;
+    videoEl.muted = true;
+    videoEl.loop = true;
+    videoEl.playsInline = true;
+    videoEl.preload = 'metadata';
+    videoEl.setAttribute('aria-hidden', 'true');
+    stage.appendChild(videoEl);
+  }
+
+  const captionEl = document.createElement('div');
+  captionEl.className = 'video-caption-overlay';
+  captionEl.innerHTML = `<div class="caption-text"></div>`;
+  stage.appendChild(captionEl);
+  const captionText = captionEl.querySelector('.caption-text');
+
+  function setCaption(text, isTitle) {
+    if (!text) { captionEl.classList.remove('visible'); return; }
+    captionText.textContent = text;
+    captionText.classList.toggle('caption-title', !!isTitle);
+    captionEl.classList.add('visible');
+    captionText.classList.remove('fade-in');
+    void captionText.offsetWidth;     // starta om animationen
+    captionText.classList.add('fade-in');
+  }
+
+  // ── Plats för det interaktiva avsnittet under videon ──
+  let revealMount = null;
+  if (hasReveal) {
+    revealMount = document.createElement('div');
+    revealMount.className = 'sequence-reveal' + (revealAfter ? ' pending' : ' show');
+    container.appendChild(revealMount);
+  }
+  function mountReveal() {
+    if (!revealMount) return;
+    if (revealMount.dataset.mounted) return;
+    revealMount.dataset.mounted = '1';
+    // 1. Ta bort display:none (pending) och bygg innehållet
+    revealMount.classList.remove('pending');
+    renderRevealScene(step.reveal, revealMount, mIdx, sIdx, alreadyDone, base);
+    // 2. Tvåstegs-animation: aktivera transition på nästa frames så att
+    //    webbläsaren hinner mäta elementets höjd innan animationen startar.
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        revealMount.classList.add('animating');
+        revealMount.classList.add('show');
+      });
+    });
+  }
+
+  // ── Ljudklipp i sekvens ──
+  const audioEl = document.createElement('audio');
+  audioEl.preload = 'auto';
+  audioEl.hidden = true;
+  container.appendChild(audioEl);
+  _seqAudio = audioEl;
+
+  let clipIdx = -1;
+  let lineIdx = -1;
+
+  // Förberäkna radviktning per brödtextklipp (proportionellt mot textlängd)
+  seq.forEach(c => {
+    if (c.lines && c.lines.length > 1) {
+      const totalChars = c.lines.reduce((s, l) => s + (l.length || 1), 0) || 1;
+      let cum = 0;
+      c._fracs = c.lines.map(l => { const f = cum / totalChars; cum += (l.length || 1); return f; });
+    }
+  });
+
+  function playClip(i) {
+    clipIdx = i;
+    lineIdx = -1;
+    if (i >= seq.length) { onSequenceEnd(); return; }
+    const c = seq[i];
+    if (c.kind === 'title') {
+      setCaption(c.text, true);
+    } else if (c.kind === 'bridge') {
+      // Bridge: visar sin text OCH fäller in reveal-blocket DIREKT när klippet startar
+      setCaption(c.text || '', false);
+      if (revealAfter) mountReveal();
+    } else {
+      const first = (c.lines && c.lines[0]) || c.text || '';
+      lineIdx = 0;
+      setCaption(first, false);
+    }
+    audioEl.src = base + c.src;
+    audioEl.play().catch(showGate);
+  }
+
+  // Rotera brödtextrader i takt med klippets uppspelning
+  audioEl.addEventListener('timeupdate', () => {
+    const c = seq[clipIdx];
+    if (!c || c.kind === 'title' || !c._fracs) return;
+    const d = (audioEl.duration && isFinite(audioEl.duration)) ? audioEl.duration : 0;
+    if (!d) return;
+    const frac = audioEl.currentTime / d;
+    let idx = 0;
+    for (let i = 0; i < c._fracs.length; i++) { if (c._fracs[i] <= frac) idx = i; else break; }
+    if (idx !== lineIdx) { lineIdx = idx; setCaption(c.lines[idx], false); }
+  });
+
+  audioEl.addEventListener('ended', () => {
+    const c = seq[clipIdx];
+    // Längre paus efter en rubrik gör segmenten tydliga
+    const dflt = (c && c.kind === 'title') ? 1.3 : 0.7;
+    const gap  = (c && typeof c.gapAfter === 'number') ? c.gapAfter : dflt;
+    _seqTimer = setTimeout(() => playClip(clipIdx + 1), Math.max(0, gap * 1000));
+  });
+
+  function onSequenceEnd() {
+    // Sista textraden står kvar. Fäll in det interaktiva avsnittet, annars
+    // lås upp Fortsätt direkt och pulsa knappen.
+    if (videoEl) { try { videoEl.pause(); } catch (_) {} }
+    if (revealAfter) {
+      mountReveal();
+    } else if (!hasReveal) {
+      if (!alreadyDone) markDone(mIdx, sIdx);
+      enableContinue();
+      pulseContinueBtn();
+    }
+  }
+
+  // Autoplay kan blockeras tills användaren interagerar – visa en engångsknapp.
+  function showGate() {
+    if (stage.querySelector('.video-play-gate')) return;
+    const gate = document.createElement('button');
+    gate.type = 'button';
+    gate.className = 'video-play-gate';
+    gate.setAttribute('aria-label', 'Spela avsnittet');
+    gate.innerHTML = '<span class="vpg-icon">▶</span><span class="vpg-label">Spela avsnittet</span>';
+    gate.addEventListener('click', () => {
+      gate.remove();
+      if (videoEl) videoEl.play().catch(() => {});
+      audioEl.play().catch(() => {});
+    });
+    stage.appendChild(gate);
+  }
+
+  if (videoEl) {
+    audioEl.addEventListener('play',  () => videoEl.play().catch(() => {}));
+  }
+
+  if (alreadyDone) {
+    // Återbesök: tvinga inte fram hela uppläsningen igen. Visa det interaktiva
+    // avsnittet direkt (alla råd synliga) och lås upp Fortsätt.
+    if (videoEl) { videoEl.autoplay = true; videoEl.play().catch(() => {}); }
+    // Hitta bridge-textens rad att visa, annars sista body-rad
+    var lastCap = '';
+    for (var _i = seq.length - 1; _i >= 0; _i--) {
+      var _c = seq[_i];
+      if (_c.kind === 'bridge' || _c.kind === 'title') { lastCap = _c.text || ''; break; }
+      if (_c.lines && _c.lines.length) { lastCap = _c.lines[_c.lines.length - 1]; break; }
+      if (_c.text) { lastCap = _c.text; break; }
+    }
+    setCaption(lastCap, false);
+    if (hasReveal) {
+      // Direkt synlig, ingen animation vid återbesök
+      if (revealMount) {
+        revealMount.classList.remove('pending');
+        revealMount.classList.add('show');
+        renderRevealScene(step.reveal, revealMount, mIdx, sIdx, alreadyDone, base);
+        revealMount.dataset.mounted = '1';
+      }
+    } else { enableContinue(); }
+  } else {
+    playClip(0);
+  }
+}
+
 // ─── Interactive reveal scene (numbered clue hotspots) ─────────
 
 // Web Speech API – läser upp punkten på svenska utan separata ljudfiler.
@@ -704,11 +901,29 @@ function buildCockpitSVG() {
   </svg>`;
 }
 
-function renderRevealScene(data, container, mIdx, sIdx, alreadyDone) {
+function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
+  base = base || '';
   const points = data.points || [];
   const total  = points.length;
   const revealed = new Set();
   let revealedCount = 0;
+
+  // Uppläsning: riktig ljudfil (point.audio) om den finns, annars Web Speech.
+  let pointAudio = null;
+  function playPoint(point) {
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
+    if (point.audio) {
+      if (!pointAudio) { pointAudio = new Audio(); }
+      try { pointAudio.pause(); } catch (_) {}
+      pointAudio.src = base + point.audio;
+      pointAudio.play().catch(() => {});
+    } else {
+      speakText(point.text);
+    }
+  }
+  function hasReadAloud(point) {
+    return !!(point && point.audio) || supportsSpeech();
+  }
 
   const wrap = document.createElement('div');
   wrap.className = 'reveal-block';
@@ -721,9 +936,10 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone) {
   hint.innerHTML = `<span class="reveal-hint-icon">👆</span><span>${data.hint || 'Klicka på varje siffra för att se rådet.'}</span>`;
   bar.appendChild(hint);
 
-  let speakOn = supportsSpeech();
+  const canRead = points.some(p => p.audio) || supportsSpeech();
+  let speakOn = canRead;
   let speakToggle = null;
-  if (supportsSpeech()) {
+  if (canRead) {
     speakToggle = document.createElement('button');
     speakToggle.type = 'button';
     speakToggle.className = 'reveal-speak-toggle on';
@@ -732,16 +948,21 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone) {
       speakOn = !speakOn;
       speakToggle.classList.toggle('on', speakOn);
       speakToggle.innerHTML = speakOn ? '🔊 Uppläsning på' : '🔇 Uppläsning av';
-      if (!speakOn) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+      if (!speakOn) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+        if (pointAudio) { try { pointAudio.pause(); } catch (_) {} }
+      }
     });
     bar.appendChild(speakToggle);
   }
   wrap.appendChild(bar);
 
-  // ── Scene with SVG + numbered hotspots ──
+  // ── Scene: bakgrundsbild ELLER illustrerad SVG + numrerade hotspots ──
   const scene = document.createElement('div');
-  scene.className = 'reveal-scene';
-  scene.innerHTML = buildCockpitSVG();
+  scene.className = 'reveal-scene' + (data.image ? ' reveal-scene-img' : '');
+  scene.innerHTML = data.image
+    ? `<img class="reveal-img" src="${data.image}" alt="" aria-hidden="true">`
+    : buildCockpitSVG();
 
   const prog = document.createElement('div');
   prog.className = 'reveal-progress';
@@ -763,16 +984,16 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone) {
 
   function revealPoint(i, fromClick) {
     if (revealed.has(i)) {
-      if (fromClick && speakOn) speakText(points[i].text);
+      if (fromClick && speakOn) playPoint(points[i]);
       return;
     }
     revealed.add(i);
     revealedCount++;
     const hs = hotspots[i];
     if (hs) { hs.classList.add('done'); hs.innerHTML = '✓'; hs.setAttribute('aria-expanded', 'true'); }
-    cards.appendChild(buildRevealCard(points[i], i));
+    cards.appendChild(buildRevealCard(points[i], i, playPoint));
     updateProg();
-    if (fromClick && speakOn) speakText(points[i].text);
+    if (fromClick && speakOn) playPoint(points[i]);
     if (revealedCount === total) {
       wrap.classList.add('all-revealed');
       if (!cards.contains(doneMsg)) cards.appendChild(doneMsg);
@@ -803,12 +1024,13 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone) {
   if (alreadyDone) points.forEach((_, i) => revealPoint(i, false));
 }
 
-function buildRevealCard(point, i) {
+function buildRevealCard(point, i, playFn) {
   const card = document.createElement('div');
   card.className = 'reveal-card';
   const icon     = point.icon  ? `<span class="rc-icon">${point.icon}</span>` : '';
   const title    = point.title ? `<div class="rc-title">${point.title}</div>` : '<div class="rc-title"></div>';
-  const speakBtn = supportsSpeech() ? `<button type="button" class="rc-speak" aria-label="Lyssna på rådet">🔊</button>` : '';
+  const canRead  = !!point.audio || supportsSpeech();
+  const speakBtn = canRead ? `<button type="button" class="rc-speak" aria-label="Lyssna på rådet">🔊</button>` : '';
   card.innerHTML = `
     <span class="rc-num">${i + 1}</span>
     <div class="rc-body">
@@ -816,13 +1038,13 @@ function buildRevealCard(point, i) {
       <div class="rc-text">${point.text}</div>
     </div>`;
   const sb = card.querySelector('.rc-speak');
-  if (sb) sb.addEventListener('click', () => speakText(point.text));
+  if (sb) sb.addEventListener('click', () => (playFn ? playFn(point) : speakText(point.text)));
   return card;
 }
 
 // Sant om ett steg innehåller ett interaktivt reveal-block (för gating).
 function stepHasReveal(step) {
-  return (step.manus || []).some(it => it && it.reveal);
+  return !!step.reveal || (step.manus || []).some(it => it && it.reveal);
 }
 
 // ─── True / False step ────────────────────────────────────────

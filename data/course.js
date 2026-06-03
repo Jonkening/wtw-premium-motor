@@ -75,35 +75,69 @@ const COURSE = [
       {
         type: 'video',
         heading: 'Grundläggande trafiksäkerhet',
-        suggestion: 'Trafiksituation i tätort med bilar, cyklister och fotgängare',
-        manus: [
-          'Visste du att de allra flesta olyckorna i trafiken beror på mänskliga misstag? Det kan vara att du är ouppmärksam och backar på ett annat fordon eller föremål, kör in i fordonet framför eller inte har koll på döda vinkeln vid filbyte.',
-          'Att förstå och praktisera grundläggande trafiksäkerhet är avgörande för att minimera risken för olyckor och skador på vägarna.',
-          { h: 'Trafikregler' },
-          'Trafikregler och lagar är utformade för att skydda samtliga trafikanter. Att följa dessa regler är inte bara en juridisk skyldighet utan också en moralisk plikt mot dig själv och andra trafikanter.',
-          { h: 'Hastighetsgränser' },
-          'Hastighetsgränser är baserade på vägens egenskaper, trafikflöde och särskilda risker. Att köra över hastighetsgränsen ökar risken för olyckor och skadorna blir oftast allvarligare ju fortare du kör. Högre hastighet innebär även längre stoppsträcka och mindre tid att reagera på oväntade situationer. Vid nedsatt sikt och halt väglag behöver du alltid anpassa farten ytterligare. Att respektera hastighetsgränser är ett av de enklaste och mest effektiva sätten att öka trafiksäkerheten.',
-          { h: 'Säkerhetsavstånd' },
-          'Att hålla ett lämpligt säkerhetsavstånd till fordonet framför ger dig tid att reagera om något oväntat skulle hända. Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som exempelvis regn, snö, dimma, halt väglag eller lågt stående sol. Att inte hålla tillräckligt avstånd till framförvarande fordon är den vanligaste orsaken till påkörningar bakifrån vilket kan leda till allvarliga skador.',
-          { h: 'Fordonsunderhåll' },
-          'Regelbundna kontroller av fordonets underhåll kan förhindra olyckor. Förutom att serva fordonet enligt tillverkarens rekommendationer vilar ett ansvar på dig som förare att kontrollera att fordonet är säkert att framföra. Däckens mönsterdjup samt däcktryck är avgörande för fordonets väghållning inklusive bromsförmåga och behöver därför ses över kontinuerligt. Kontrollera även att lyktor och bromsar fungerar som de ska samt var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.',
-          { h: 'Distraktioner' },
-          'Distraktioner under körning är en vanlig orsak till att skador inträffar. Att använda mobiltelefon, knappa på infotainmentsystem, äta mat etcetera gör att din uppmärksamhet på vägen och omgivningen försämras.',
-          'För att undvika distraktioner bör du:',
-          { reveal: {
-            hint: 'Klicka på de fyra siffrorna i förarmiljön för att avslöja varje råd.',
-            points: [
-              { x: 44, y: 68, icon: '🗺️', title: 'Förbered resan',
-                text: 'Förbereda din resa genom att ställa in GPS, välja musik eller podcast innan du börjar köra.' },
-              { x: 50, y: 90, icon: '📱', title: 'Telefonen',
-                text: 'Använda handsfree-utrustning eller fordonets uppkopplade lösning för telefonsamtal. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter från polisen. Allra helst ska du dock undvika helt att prata i telefon under färd då detta påverkar uppmärksamheten på trafiken.' },
-              { x: 81, y: 66, icon: '☕', title: 'Ta pauser',
-                text: 'Ta regelbundna pauser och sträck på dig vid längre körningar, speciellt om du börjar känna dig trött. Trötthet leder till sämre koncentration, reaktion samt beslutsförmåga och ökar därmed risken för olycka.' },
-              { x: 51, y: 34, icon: '👁️', title: 'Fokus på vägen',
-                text: 'Aldrig släppa fokus på trafiken.' }
-            ]
-          } }
-        ]
+        videoSrc: 'assets/grundlaggande/video.mp4',
+        lockPlayback: true,
+        audioBase: 'assets/grundlaggande/',
+        // Berättarröst i sekvens. Varje segment = en rubrik + en brödtext.
+        // gapAfter = paus (sek) efter klippet; längre paus efter rubrik gör
+        // segmenten tydliga. Brödtextens "lines" roterar i takt med ljudet.
+        audioSequence: [
+          { kind: 'title', text: 'Grundläggande trafiksäkerhet', src: 's1-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'body', src: 's1-brod.mp3', gapAfter: 1.0, lines: [
+            'Visste du att de allra flesta olyckorna i trafiken beror på mänskliga misstag? Det kan vara att du är ouppmärksam och backar på ett annat fordon eller föremål, kör in i fordonet framför eller inte har koll på döda vinkeln vid filbyte.',
+            'Att förstå och praktisera grundläggande trafiksäkerhet är avgörande för att minimera risken för olyckor och skador på vägarna.'
+          ] },
+
+          { kind: 'title', text: 'Trafikregler', src: 's2-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'body', src: 's2-brod.mp3', gapAfter: 1.0, lines: [
+            'Trafikregler och lagar är utformade för att skydda samtliga trafikanter.',
+            'Att följa dessa regler är inte bara en juridisk skyldighet utan också en moralisk plikt mot dig själv och andra trafikanter.'
+          ] },
+
+          { kind: 'title', text: 'Hastighetsgränser', src: 's3-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'body', src: 's3-brod.mp3', gapAfter: 1.0, lines: [
+            'Hastighetsgränser är baserade på vägens egenskaper, trafikflöde och särskilda risker. Att köra över hastighetsgränsen ökar risken för olyckor och skadorna blir oftast allvarligare ju fortare du kör.',
+            'Högre hastighet innebär även längre stoppsträcka och mindre tid att reagera på oväntade situationer.',
+            'Vid nedsatt sikt och halt väglag behöver du alltid anpassa farten ytterligare. Att respektera hastighetsgränser är ett av de enklaste och mest effektiva sätten att öka trafiksäkerheten.'
+          ] },
+
+          { kind: 'title', text: 'Säkerhetsavstånd', src: 's4-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'body', src: 's4-brod.mp3', gapAfter: 1.0, lines: [
+            'Att hålla ett lämpligt säkerhetsavstånd till fordonet framför ger dig tid att reagera om något oväntat skulle hända.',
+            'Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som regn, snö, dimma, halt väglag eller lågt stående sol.',
+            'Att inte hålla tillräckligt avstånd till framförvarande fordon är den vanligaste orsaken till påkörningar bakifrån, vilket kan leda till allvarliga skador.'
+          ] },
+
+          { kind: 'title', text: 'Fordonsunderhåll', src: 's5-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'body', src: 's5-brod.mp3', gapAfter: 1.0, lines: [
+            'Regelbundna kontroller av fordonets underhåll kan förhindra olyckor. Förutom att serva fordonet enligt tillverkarens rekommendationer vilar ett ansvar på dig som förare att kontrollera att fordonet är säkert att framföra.',
+            'Däckens mönsterdjup samt däcktryck är avgörande för fordonets väghållning inklusive bromsförmåga och behöver därför ses över kontinuerligt.',
+            'Kontrollera även att lyktor och bromsar fungerar som de ska. Var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.'
+          ] },
+
+          { kind: 'title', text: 'Distraktioner', src: 's6-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'body', src: 's6-brod.mp3', gapAfter: 0.4, lines: [
+            'Distraktioner under körning är en vanlig orsak till att skador inträffar. Att använda mobiltelefon, knappa på infotainmentsystem eller äta mat gör att din uppmärksamhet på vägen och omgivningen försämras.'
+          ] },
+          // 'bridge'-klipp: spelar mellansljudet och triggar bilden att fällas in SAMTIDIGT
+          { kind: 'bridge', text: 'För att undvika distraktioner bör du:', src: 'mellan.mp3', gapAfter: 0 }
+        ],
+        // Distraktionsbilden fälls in via bridge-klippet ovan (inte efter hela sekvensen).
+        reveal: {
+          revealAfterSequence: true,
+          image: 'assets/grundlaggande/distraktion.png',
+          hint: 'Klicka på de fyra siffrorna i förarmiljön för att avslöja varje råd – och lyssna.',
+          points: [
+            { x: 55, y: 57, icon: '🗺️', title: 'Förbered resan', audio: 'd1.mp3',
+              text: 'Förbereda din resa genom att ställa in GPS, välja musik eller podcast innan du börjar köra.' },
+            { x: 60, y: 86, icon: '📱', title: 'Telefonen', audio: 'd2.mp3',
+              text: 'Använda handsfree-utrustning eller fordonets uppkopplade lösning för telefonsamtal. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter från polisen. Allra helst ska du dock undvika helt att prata i telefon under färd då detta påverkar uppmärksamheten på trafiken.' },
+            { x: 72, y: 18, icon: '☕', title: 'Ta pauser', audio: 'd3.mp3',
+              text: 'Ta regelbundna pauser och sträck på dig vid längre körningar, speciellt om du börjar känna dig trött. Trötthet leder till sämre koncentration, reaktion samt beslutsförmåga och ökar därmed risken för olycka.' },
+            { x: 38, y: 26, icon: '👁️', title: 'Fokus på vägen', audio: 'd4.mp3',
+              text: 'Aldrig släppa fokus på trafiken.' }
+          ]
+        }
       },
       {
         type: 'truefalse',
@@ -172,7 +206,7 @@ const COURSE = [
             'Hålla jämn hastighet inom hastighetsbegränsningarna.',
             'Planera körning utifrån yttre omständigheter och ha rekommenderat lufttryck i däcken.',
             'Undvika att köra runt med takbox eller tung last i onödan.',
-            'Serva fordonet enligt instruktionsboken.'
+            'Serva ditt fordon enligt instruktionsboken.'
           ] },
           'Kom dock ihåg att trafiksäkerhet alltid prioriteras högre än att köra klimatsmart.'
         ]

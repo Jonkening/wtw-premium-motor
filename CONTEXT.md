@@ -237,6 +237,36 @@ const COURSE = [
 Exempel i drift: **Modul 1 (Introduktion)** har `audioSrc: 'assets/audio/intro.mp3'`
 (~83 s), `lockPlayback: true` och `t`-tajmade captions.
 
+##### Berättarröst i **sekvens** (`audioSequence`)
+
+För längre avsnitt där berättarrösten är uppdelad i separata ljudklipp (en
+**rubrik**-fil + en **brödtext**-fil per segment). Spelas i ett svep ovanpå den
+loopande bakgrundsvideon, med en textremsa per klipp. Hanteras av
+`renderVideoSequence()` (egen gren i `renderVideo` när `step.audioSequence` finns).
+
+```js
+{
+  type: 'video',
+  videoSrc: 'assets/grundlaggande/video.mp4',
+  lockPlayback: true,
+  audioBase: 'assets/grundlaggande/',     // prefix för src nedan
+  audioSequence: [
+    { kind: 'title', text: 'Rubrik', src: 's1-rubrik.mp3', gapAfter: 1.4 },
+    { kind: 'body',  src: 's1-brod.mp3', gapAfter: 1.0,
+      lines: ['Mening 1 …', 'Mening 2 …'] },  // roterar proportionellt mot klippets längd
+    …
+  ],
+  reveal: { revealAfterSequence: true, image: '…', points: [ … ] }
+}
+```
+- `kind: 'title'` → titel-caption (Playfair + korall). `kind: 'body'` → bröd-caption;
+  flera `lines` byts av i takt med klippets uppspelningstid.
+- `gapAfter` = paus (sek) efter klippet. Default 1.3 s efter rubrik, 0.7 s annars –
+  **den längre pausen efter rubriken gör segmenten tydliga**.
+- Autoplay-block hanteras med engångsknapp (`.video-play-gate`).
+- Vid återbesök spelas **inte** hela uppläsningen om; det interaktiva avsnittet visas
+  direkt och `Fortsätt` låses upp.
+
 #### `reveal`-block (interaktiv punktlista)
 
 Ersätter ett `{ list }`-block med en klickbar variant: en SVG-illustration av
@@ -249,18 +279,26 @@ punkter avslöjats. Vid återbesök (steget redan klart) visas alla punkter dire
 ```js
 { reveal: {
   hint: 'Klicka på siffrorna …',        // valfri instruktionstext
+  image: 'assets/…/distraktion.png',     // valfri – bakgrundsbild istället för SVG-illustration
+  revealAfterSequence: true,             // valfri – fälls in under videon när audioSequence är klar
   points: [
     { x: 44, y: 68,                       // x/y i % av scenen (var cirkeln placeras)
       icon: '🗺️', title: 'Kort rubrik',  // valfria
+      audio: 'd1.mp3',                    // valfri – riktig ljudfil (prefixas med audioBase); annars talsyntes
       text: 'Hela punkttexten som läses upp.' }
   ]
 } }
 ```
 
-Rendering: `renderRevealScene()` + `buildCockpitSVG()` + `buildRevealCard()` i
-`script.js`; CSS under "Interactive reveal scene" i `styles.css`. Gating sköts av
-`stepHasReveal()` (i `renderVideo` och `updateFooter`). Talsyntesen avgränsas av
-`supportsSpeech()`/`speakText()` och degraderar tyst om API:t saknas.
+Rendering: `renderRevealScene()` + (`buildCockpitSVG()` eller `<img class="reveal-img">`
+om `image` finns) + `buildRevealCard()` i `script.js`; CSS under "Interactive reveal
+scene" i `styles.css`. Gating sköts av `stepHasReveal()` (i `renderVideo`/`renderVideoSequence`
+och `updateFooter`). Uppläsning sker via `point.audio` (riktig mp3) om den finns,
+annars Web Speech (`supportsSpeech()`/`speakText()`); degraderar tyst om båda saknas.
+
+Exempel i drift: **Modul 2 (Grundläggande trafiksäkerhet)** – `audioSequence` (6 segment
+rubrik+brödtext) + `reveal` med `image` (distraktionsbild) och `audio` per punkt
+(`d1`–`d4.mp3`).
 
 #### `truefalse`
 ```js
