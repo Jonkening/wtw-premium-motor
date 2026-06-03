@@ -504,7 +504,11 @@ function renderVideo(step, container, mIdx, sIdx) {
         audioEl.addEventListener('ended', () => videoEl.pause());
       }
       bindCaptions(audioEl, step.audioDuration || 60);
-      audioEl.addEventListener('ended', () => captionEl && captionEl.classList.remove('visible'));
+      audioEl.addEventListener('ended', () => {
+        // Sista textraden stannar kvar (captionEl.classList.remove('visible') tas bort).
+        // Fortsätt-knappen får en puls-animation så att man vet att det är dags.
+        pulseContinueBtn();
+      });
 
       if (locked) {
         // Spela upp i ett svep. Lyckas inte autoplay (ljud kräver ofta en
@@ -1142,6 +1146,17 @@ function markDone(mIdx, sIdx) {
 
 function enableContinue() {
   document.getElementById('btn-continue').disabled = false;
+}
+
+// Pulserar Fortsätt-knappen en gång när ett låst video/ljud-steg tar slut,
+// så att användaren ser att det är dags att gå vidare.
+function pulseContinueBtn() {
+  const btn = document.getElementById('btn-continue');
+  if (!btn) return;
+  btn.classList.remove('btn-continue-pulse');   // nollställ om den pulserade förut
+  void btn.offsetWidth;                          // force reflow för att starta om animationen
+  btn.classList.add('btn-continue-pulse');
+  btn.addEventListener('animationend', () => btn.classList.remove('btn-continue-pulse'), { once: true });
 }
 
 function disableContinue() {

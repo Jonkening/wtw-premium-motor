@@ -2179,6 +2179,19 @@ tr:last-child td { border-bottom: none; }
   flex-wrap: wrap;
 }
 
+/* ---- Continue-button attention pulse (triggered after locked narration ends) ---- */
+@keyframes continuePulse {
+  0%   { transform: scale(1);    box-shadow: 0 2px 6px rgba(127,53,178,.30); }
+  18%  { transform: scale(1.10); box-shadow: 0 0 0 8px rgba(127,53,178,.22); }
+  36%  { transform: scale(1.04); box-shadow: 0 0 0 14px rgba(127,53,178,.10); }
+  54%  { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(127,53,178,.18); }
+  72%  { transform: scale(1.02); box-shadow: 0 0 0 12px rgba(127,53,178,.07); }
+  100% { transform: scale(1);    box-shadow: 0 2px 6px rgba(127,53,178,.30); }
+}
+.btn-continue-pulse {
+  animation: continuePulse 1.1s cubic-bezier(.4,0,.2,1) forwards;
+}
+
 /* ---- Interactive reveal scene (numbered clue hotspots) ---- */
 .reveal-block { margin: 6px 0 4px; }
 
