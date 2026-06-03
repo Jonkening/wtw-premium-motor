@@ -1156,7 +1156,8 @@ function pulseContinueBtn() {
   btn.classList.remove('btn-continue-pulse');   // nollställ om den pulserade förut
   void btn.offsetWidth;                          // force reflow för att starta om animationen
   btn.classList.add('btn-continue-pulse');
-  btn.addEventListener('animationend', () => btn.classList.remove('btn-continue-pulse'), { once: true });
+  // Fortsätter loopa tills användaren klickar – då tas klassen bort.
+  btn.addEventListener('click', () => btn.classList.remove('btn-continue-pulse'), { once: true });
 }
 
 function disableContinue() {
