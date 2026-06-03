@@ -2321,6 +2321,88 @@ tr:last-child td { border-bottom: none; }
   100% { box-shadow: 0 3px 10px rgba(0,0,0,.35), 0 0 0 0 rgba(127,53,178,0); }
 }
 
+/* Rad-layout: bild + siffror till vänster, aktiv textpanel till höger */
+.reveal-stage-row {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  margin-top: 14px;
+}
+.reveal-stage-row .reveal-scene {
+  flex: 1 1 56%;
+  min-width: 0;
+  align-self: flex-start;
+}
+.reveal-active {
+  flex: 1 1 44%;
+  min-width: 0;
+  background: #F8F9FB;
+  border: 1px solid var(--wtw-border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.reveal-active-empty[hidden],
+.reveal-active-card[hidden] { display: none; }
+.reveal-active-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--wtw-text-soft, #6b6b72);
+  font-size: 14.5px;
+  line-height: 1.5;
+  max-width: 240px;
+}
+.reveal-active-empty .rae-icon { font-size: 26px; }
+.reveal-active-card .ra-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ra-num {
+  flex-shrink: 0;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--wtw-purple);
+  color: white;
+  font-weight: 800; font-size: 15px;
+  display: grid; place-items: center;
+}
+.ra-icon { font-size: 22px; flex-shrink: 0; }
+.ra-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 19px; font-weight: 600;
+  color: var(--wtw-navy); flex: 1; line-height: 1.2;
+}
+.ra-speak {
+  flex-shrink: 0;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: white;
+  border: 1.5px solid var(--wtw-border);
+  cursor: pointer; font-size: 15px;
+  display: grid; place-items: center;
+  transition: border-color .15s, background .15s;
+}
+.ra-speak:hover { border-color: var(--wtw-purple); background: #FAF7FD; }
+.ra-text { font-size: 15px; line-height: 1.65; color: var(--wtw-text); }
+.reveal-active-card.fade-in { animation: fadeUp .3s ease; }
+
+/* Aktiv (senast klickad) siffra lyfts fram */
+.reveal-hotspot.active {
+  box-shadow: 0 0 0 4px rgba(127,53,178,.35), 0 3px 10px rgba(0,0,0,.4);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+.reveal-hotspot.done.active {
+  box-shadow: 0 0 0 4px rgba(20,184,129,.4), 0 3px 10px rgba(0,0,0,.35);
+}
+
 .reveal-cards {
   display: flex;
   flex-direction: column;
@@ -2387,6 +2469,9 @@ tr:last-child td { border-bottom: none; }
 
 /* ---- Responsive tweaks ---- */
 @media (max-width: 680px) {
+  .reveal-stage-row { flex-direction: column; }
+  .reveal-stage-row .reveal-scene { flex-basis: auto; width: 100%; }
+  .reveal-active { flex-basis: auto; min-height: 140px; }
   .reveal-hotspot { width: 32px; height: 32px; font-size: 14px; border-width: 2px; }
   .linear-nav { padding: 0 12px; gap: 8px; height: 56px; }
   .nav-brand-text { display: none; }

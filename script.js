@@ -957,7 +957,11 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
   }
   wrap.appendChild(bar);
 
-  // ── Scene: bakgrundsbild ELLER illustrerad SVG + numrerade hotspots ──
+  // ── Rad: scen (bild + siffror) till vänster, aktiv textpanel till höger ──
+  // Så att man ser bild, siffror OCH den upplästa texten samtidigt – utan scroll.
+  const row = document.createElement('div');
+  row.className = 'reveal-stage-row';
+
   const scene = document.createElement('div');
   scene.className = 'reveal-scene' + (data.image ? ' reveal-scene-img' : '');
   scene.innerHTML = data.image
@@ -973,8 +977,47 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
   updateProg();
   scene.appendChild(prog);
 
-  const cards = document.createElement('div');
-  cards.className = 'reveal-cards';
+  // Aktiv textpanel (visar rådet man senast klickat på)
+  const panel = document.createElement('div');
+  panel.className = 'reveal-active';
+  panel.innerHTML = `
+    <div class="reveal-active-empty">
+      <span class="rae-icon">👈</span>
+      <span>Klicka på en siffra i bilden för att läsa och lyssna på rådet.</span>
+    </div>
+    <div class="reveal-active-card" hidden>
+      <div class="ra-head">
+        <span class="ra-num"></span>
+        <span class="ra-icon"></span>
+        <div class="ra-title"></div>
+        ${canRead ? '<button type="button" class="ra-speak" aria-label="Lyssna på rådet">🔊</button>' : ''}
+      </div>
+      <div class="ra-text"></div>
+    </div>`;
+  const paEmpty = panel.querySelector('.reveal-active-empty');
+  const paCard  = panel.querySelector('.reveal-active-card');
+  const paNum   = panel.querySelector('.ra-num');
+  const paIcon  = panel.querySelector('.ra-icon');
+  const paTitle = panel.querySelector('.ra-title');
+  const paText  = panel.querySelector('.ra-text');
+  const paSpeak = panel.querySelector('.ra-speak');
+  let activeIdx = -1;
+  if (paSpeak) paSpeak.addEventListener('click', () => { if (activeIdx >= 0) playPoint(points[activeIdx]); });
+
+  function showInPanel(i) {
+    activeIdx = i;
+    const p = points[i];
+    paEmpty.hidden = true;
+    paCard.hidden = false;
+    paNum.textContent = String(i + 1);
+    paIcon.textContent = p.icon || '';
+    paIcon.style.display = p.icon ? '' : 'none';
+    paTitle.textContent = p.title || '';
+    paText.textContent = p.text || '';
+    paCard.classList.remove('fade-in');
+    void paCard.offsetWidth;            // starta om animationen
+    paCard.classList.add('fade-in');
+  }
 
   const doneMsg = document.createElement('div');
   doneMsg.className = 'reveal-done-msg';
@@ -983,20 +1026,21 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
   const hotspots = [];
 
   function revealPoint(i, fromClick) {
-    if (revealed.has(i)) {
-      if (fromClick && speakOn) playPoint(points[i]);
-      return;
+    const firstTime = !revealed.has(i);
+    if (firstTime) {
+      revealed.add(i);
+      revealedCount++;
+      const hs = hotspots[i];
+      if (hs) { hs.classList.add('done'); hs.innerHTML = '✓'; hs.setAttribute('aria-expanded', 'true'); }
+      updateProg();
     }
-    revealed.add(i);
-    revealedCount++;
-    const hs = hotspots[i];
-    if (hs) { hs.classList.add('done'); hs.innerHTML = '✓'; hs.setAttribute('aria-expanded', 'true'); }
-    cards.appendChild(buildRevealCard(points[i], i, playPoint));
-    updateProg();
+    // Markera aktiv siffra och visa rådet i panelen (även vid omklick)
+    hotspots.forEach((h, j) => h && h.classList.toggle('active', j === i));
+    showInPanel(i);
     if (fromClick && speakOn) playPoint(points[i]);
-    if (revealedCount === total) {
+    if (firstTime && revealedCount === total) {
       wrap.classList.add('all-revealed');
-      if (!cards.contains(doneMsg)) cards.appendChild(doneMsg);
+      if (!wrap.contains(doneMsg)) wrap.appendChild(doneMsg);
       if (!alreadyDone) { markDone(mIdx, sIdx); enableContinue(); }
     }
   }
@@ -1016,12 +1060,17 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
     hotspots[i] = hs;
   });
 
-  wrap.appendChild(scene);
-  wrap.appendChild(cards);
+  row.appendChild(scene);
+  row.appendChild(panel);
+  wrap.appendChild(row);
   container.appendChild(wrap);
 
-  // Vid återbesök (steget redan klart): visa alla råd direkt, utan uppläsning.
-  if (alreadyDone) points.forEach((_, i) => revealPoint(i, false));
+  // Vid återbesök (steget redan klart): markera alla råd, lås upp och visa
+  // första rådet i panelen (ingen uppläsning).
+  if (alreadyDone) {
+    points.forEach((_, i) => revealPoint(i, false));
+    if (total) { showInPanel(0); hotspots.forEach((h, j) => h && h.classList.toggle('active', j === 0)); }
+  }
 }
 
 function buildRevealCard(point, i, playFn) {
