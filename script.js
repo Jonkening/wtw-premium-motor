@@ -652,14 +652,25 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   media.className = 'seq-media';
   stage.appendChild(media);
 
-  // Overlay-läge: textremsa ovanpå bilden under uppläsningen
-  let capOverlay = null, capText = null;
+  // Overlay-läge: textremsa ovanpå bilden under uppläsningen + rubrik högst upp
+  let capOverlay = null, capText = null, topCap = null;
   if (overlay) {
     capOverlay = document.createElement('div');
     capOverlay.className = 'video-caption-overlay';
     capOverlay.innerHTML = `<div class="caption-text"></div>`;
     media.appendChild(capOverlay);
     capText = capOverlay.querySelector('.caption-text');
+
+    topCap = document.createElement('div');
+    topCap.className = 'seq-top-cap';
+    media.appendChild(topCap);
+  }
+  function setTopHeading(text, cls) {
+    if (!topCap) return;
+    topCap.textContent = text || '';
+    topCap.className = 'seq-top-cap' + (cls ? ' ' + cls : '');
+    topCap.classList.toggle('visible', !!text);
+    if (text) { topCap.classList.remove('fade-in'); void topCap.offsetWidth; topCap.classList.add('fade-in'); }
   }
 
   // Video används för segment utan egen bild (t.ex. Avsnitt 1)
@@ -776,9 +787,10 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   // Prickarna tonas in på den befintliga bilden och textkolumnen blir klick-panel.
   // Inget flyttas, ingen ny bild laddas.
   let revealActivated = false;
-  function activateReveal(animate) {
+  function activateReveal(animate, revealAll) {
     if (revealActivated) return;
     revealActivated = true;
+    const _skb = stage.querySelector('.seq-skip'); if (_skb) _skb.remove();  // skip behövs bara under uppläsning
     // Scenen blir interaktiv (bibehåller exakt samma bild som redan visas).
     // frontLayer pekar redan på distraktionsskiktet (satt synkront i showImage).
     // Forcera det till opacity:1 oavsett om decode-callbacken hunnit köra.
@@ -789,6 +801,13 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     // Bara gradient-overlayn behövs – inte hela .reveal-scene (krockar med flex).
     media.classList.add('reveal-scene-img');
     if (overlay && capOverlay) { capOverlay.classList.remove('visible'); capOverlay.style.display = 'none'; }  // dölj uppläsnings-texten
+
+    const r = step.reveal || {};
+    // Overlay: visa rubrik högst upp på bilden + spela ev. förtext-ljud
+    if (overlay && r.leadText) setTopHeading(r.leadText);
+    if (overlay && r.leadAudio && !revealAll && !alreadyDone) {
+      try { new Audio(base + r.leadAudio).play().catch(() => {}); } catch (_) {}
+    }
 
     // Var hamnar kontrollrad + klick-panel? Overlay → under bilden. Split → i kolumnen.
     const host = overlay ? belowEl : textCol;
@@ -802,21 +821,37 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     host.appendChild(panel);
     buildReveal(step.reveal, {
       sceneEl: media, panelEl: panel, barEl: bar, doneMount: host,
-      mIdx, sIdx, alreadyDone, base, animateHotspots: !!animate,
-      doneText: step.reveal.closingText,         // ev. avslutande text som "klar"-ruta
+      mIdx, sIdx, alreadyDone, base, animateHotspots: !!animate, revealAll: !!revealAll,
+      // I overlay visas avslutningen på bilden i stället för i grön ruta nedanför
+      suppressDoneMsg: overlay && !!r.closingText,
+      doneText: overlay ? null : r.closingText,
       onComplete: onRevealComplete
     });
   }
 
-  // När alla råd avslöjats: spela ev. slutljud (men inte vid återbesök).
+  // När alla råd avslöjats: lite senare → byt rubriken på bilden till avslutningen,
+  // ta bort knapparna och spela slutljudet. (Inte vid återbesök.)
   let completed = false;
   function onRevealComplete() {
     if (completed || alreadyDone) return;
     completed = true;
     const r = step.reveal || {};
-    if (r.closingAudio) {
-      try { new Audio(base + r.closingAudio).play().catch(() => {}); } catch (_) {}
-    }
+    const delay = (typeof r.closingDelay === 'number') ? r.closingDelay : 1400;
+    setTimeout(() => {
+      if (overlay && r.closingText) {
+        // Ta bort knapparna och visa avslutningen tydligt högst upp på bilden
+        media.querySelectorAll('.reveal-hotspot').forEach(h => {
+          h.classList.add('hs-out');
+          setTimeout(() => h.remove(), 350);
+        });
+        const prog = media.querySelector('.reveal-progress');
+        if (prog) prog.style.display = 'none';
+        setTopHeading(r.closingText, 'closing');
+      }
+      if (r.closingAudio) {
+        try { new Audio(base + r.closingAudio).play().catch(() => {}); } catch (_) {}
+      }
+    }, delay);
   }
 
   // ── Ljudklipp i sekvens ──
@@ -910,6 +945,36 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
 
   if (videoEl) {
     audioEl.addEventListener('play', () => { if (!videoEl.hidden) videoEl.play().catch(() => {}); });
+  }
+
+  // ── "Hoppa över"-knapp: stoppa uppläsningen och gå direkt till slutläget ──
+  function skipSequence() {
+    stopCaptionTimer();                       // rensar timers + stoppar _seqAudio
+    try { audioEl.pause(); } catch (_) {}
+    const skb = stage.querySelector('.seq-skip');
+    if (skb) skb.remove();
+    if (hasReveal) {
+      let distClip = null;
+      for (let _i = seq.length - 1; _i >= 0; _i--) {
+        if (seq[_i].kind === 'title' && seq[_i].image) { distClip = seq[_i]; break; }
+      }
+      if (videoEl) { try { videoEl.pause(); } catch (_) {} videoEl.hidden = true; }
+      setMedia(distClip);
+      activateReveal(false, true);            // revealAll → markar klart + låser upp Fortsätt
+    } else {
+      if (!alreadyDone) markDone(mIdx, sIdx);
+      enableContinue();
+      pulseContinueBtn();
+    }
+  }
+  if (!alreadyDone) {
+    const skipBtn = document.createElement('button');
+    skipBtn.type = 'button';
+    skipBtn.className = 'seq-skip';
+    skipBtn.textContent = 'Hoppa över ⏭';
+    skipBtn.title = 'Hoppa direkt till slutet av avsnittet';
+    skipBtn.addEventListener('click', skipSequence);
+    stage.appendChild(skipBtn);
   }
 
   if (alreadyDone) {
@@ -1140,7 +1205,7 @@ function buildReveal(data, o) {
     showInPanel(i);
     if (fromClick && speakOn) playPoint(points[i]);
     if (firstTime && revealedCount === total) {
-      if (o.doneMount && !o.doneMount.contains(doneMsg)) o.doneMount.appendChild(doneMsg);
+      if (!o.suppressDoneMsg && o.doneMount && !o.doneMount.contains(doneMsg)) o.doneMount.appendChild(doneMsg);
       if (typeof o.onComplete === 'function') o.onComplete();
       if (!o.alreadyDone) {
         markDone(o.mIdx, o.sIdx);
@@ -1179,8 +1244,9 @@ function buildReveal(data, o) {
     hotspots[i] = hs;
   });
 
-  // Vid återbesök (steget redan klart): markera alla råd och visa första i panelen.
-  if (o.alreadyDone) {
+  // Återbesök ELLER "hoppa över": markera alla råd direkt (utan uppläsning).
+  // revealAll kör completion-blocket (markDone, Fortsätt, onComplete) på sista punkten.
+  if (o.alreadyDone || o.revealAll) {
     points.forEach((_, i) => revealPoint(i, false));
     if (total) { showInPanel(0); hotspots.forEach((h, j) => h && h.classList.toggle('active', j === 0)); }
   }

@@ -212,8 +212,11 @@ const COURSE = [
           revealAfterSequence: true,
           image: 'assets/echodriving/bild.png',
           hint: 'Klicka på de fem siffrorna för att avslöja varje eco-driving-teknik – och lyssna.',
+          leadText: 'Några enkla tekniker inkluderar:',   // rubrik på bilden när listan visas
+          leadAudio: 'fortext.mp3',                        // spelas när listan dyker upp
           closingText: 'Kom dock ihåg att trafiksäkerhet alltid prioriteras högre än att köra klimatsmart.',
           closingAudio: 'slut.mp3',
+          closingDelay: 1600,                              // visas lite efter sista klicket
           points: [
             { x: 19, y: 76, icon: '🚗', title: 'Mjuk körning', audio: 'e1.mp3',
               text: 'Mjuk acceleration och inbromsning.' },
