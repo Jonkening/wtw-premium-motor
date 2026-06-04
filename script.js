@@ -662,13 +662,22 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     videoEl.setAttribute('aria-hidden', 'true');
     media.appendChild(videoEl);
   }
-  // Bild byts ut per segment
-  const imgEl = document.createElement('img');
-  imgEl.className = 'seq-img';
-  imgEl.alt = '';
-  imgEl.setAttribute('aria-hidden', 'true');
-  imgEl.hidden = true;
-  media.appendChild(imgEl);
+  // Två bildlager för äkta crossfade (inget glapp/svart mellan bilderna)
+  function makeLayer() {
+    const im = document.createElement('img');
+    im.className = 'seq-img';      // bas-opacity 0 via CSS
+    im.alt = '';
+    im.setAttribute('aria-hidden', 'true');
+    media.appendChild(im);
+    return im;
+  }
+  const layerA = makeLayer();
+  const layerB = makeLayer();
+  let frontLayer = layerA;
+
+  // Förladda alla segmentbilder så crossfaden blir mjuk
+  seq.forEach(c => { if (c.image) { const pre = new Image(); pre.src = base + c.image; } });
+  if (step.reveal && step.reveal.image) { const pre = new Image(); pre.src = step.reveal.image; }
 
   // Textkolumn: rubrik + brödtext
   const textCol = document.createElement('div');
@@ -690,48 +699,67 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   }
   function setBody(text) { fadeSwap(bodyEl, text || ''); }
 
+  // Crossfada in en bild i det bakre lagret och lägg det överst. Animation-baserad
+  // (inte transition) för pålitlig rendering. front fångas vid anropet.
+  function showImage(src) {
+    const back  = (frontLayer === layerA) ? layerB : layerA;
+    const front = frontLayer;
+    frontLayer = back;                // reservera direkt
+    const apply = () => {
+      back.classList.remove('seq-img-anim');
+      void back.offsetWidth;          // starta om animationen
+      back.classList.add('seq-img-show', 'seq-img-anim');
+      // Efter fade-längden: släpp animationen (statisk opacity:1 tar över – syns
+      // garanterat) och släck det gamla lagret.
+      setTimeout(() => {
+        back.classList.remove('seq-img-anim');
+        front.classList.remove('seq-img-show', 'seq-img-anim');
+      }, 520);
+    };
+    back.src = src;
+    if (back.decode) { back.decode().then(apply).catch(apply); }
+    else if (back.complete && back.naturalWidth) { apply(); }
+    else { back.onload = apply; }
+  }
+
   // Byt media (bild eller video) – sker vid segmentstart (rubrik-klippet)
   function setMedia(clip) {
     if (clip && clip.image) {
-      if (videoEl) { try { videoEl.pause(); } catch (_) {} videoEl.hidden = true; }
-      const newSrc = base + clip.image;
-      if (imgEl.getAttribute('src') !== newSrc) {
-        imgEl.classList.remove('fade-in');
-        imgEl.src = newSrc;
-        imgEl.hidden = false;
-        void imgEl.offsetWidth;
-        imgEl.classList.add('fade-in');
-      } else {
-        imgEl.hidden = false;
+      showImage(base + clip.image);
+      // Fada ut videon först när bilden tonats in (bara aktuellt i Avsnitt 1→2)
+      if (videoEl && !videoEl.hidden) {
+        setTimeout(() => { try { videoEl.pause(); } catch (_) {} videoEl.hidden = true; }, 600);
       }
     } else if (videoEl) {
-      imgEl.hidden = true;
+      layerA.classList.remove('seq-img-show', 'seq-img-anim');
+      layerB.classList.remove('seq-img-show', 'seq-img-anim');
       videoEl.hidden = false;
       videoEl.play().catch(() => {});
     }
   }
 
-  // ── Interaktivt distraktionsavsnitt (ersätter scenen vid bridge-klippet) ──
-  let revealMount = null;
-  if (hasReveal) {
-    revealMount = document.createElement('div');
-    revealMount.className = 'sequence-reveal' + (revealAfter ? ' pending' : ' show');
-    container.appendChild(revealMount);
-  }
-  function mountReveal() {
-    if (!revealMount || revealMount.dataset.mounted) return;
-    revealMount.dataset.mounted = '1';
-    revealMount.classList.remove('pending');
-    renderRevealScene(step.reveal, revealMount, mIdx, sIdx, alreadyDone, base);
-    // Crossfada bort narrations-scenen så att vi inte får dubbel bild
-    stage.classList.add('seq-stage-hiding');
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        revealMount.classList.add('animating');
-        revealMount.classList.add('show');
-      });
+  // ── Interaktivt distraktionsavsnitt – aktiveras IN-PLACE på samma scen ──
+  // Prickarna tonas in på den befintliga bilden och textkolumnen blir klick-panel.
+  // Inget flyttas, ingen ny bild laddas.
+  let revealActivated = false;
+  function activateReveal(animate) {
+    if (revealActivated) return;
+    revealActivated = true;
+    // Scenen blir interaktiv (bibehåller exakt samma bild som redan visas).
+    // Bara gradient-overlayn behövs – inte hela .reveal-scene (krockar med flex).
+    media.classList.add('reveal-scene-img');
+    // Textkolumnen blir kontrollrad + klick-panel
+    textCol.classList.add('seq-text-reveal');
+    textCol.innerHTML = '';
+    const bar = document.createElement('div');
+    bar.className = 'reveal-bar reveal-bar-inplace';
+    const panel = document.createElement('div');
+    textCol.appendChild(bar);
+    textCol.appendChild(panel);
+    buildReveal(step.reveal, {
+      sceneEl: media, panelEl: panel, barEl: bar, doneMount: textCol,
+      mIdx, sIdx, alreadyDone, base, animateHotspots: !!animate
     });
-    setTimeout(function () { stage.style.display = 'none'; }, 800);
   }
 
   // ── Ljudklipp i sekvens ──
@@ -764,7 +792,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       setBody('');
     } else if (c.kind === 'bridge') {
       setBody(c.text || '');
-      if (revealAfter) mountReveal();
+      if (revealAfter) activateReveal(true);
     } else {
       const first = (c.lines && c.lines[0]) || c.text || '';
       lineIdx = 0;
@@ -797,7 +825,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   function onSequenceEnd() {
     if (videoEl) { try { videoEl.pause(); } catch (_) {} }
     if (revealAfter) {
-      mountReveal();          // (oftast redan monterad via bridge-klippet)
+      activateReveal(true);   // (oftast redan aktiverad via bridge-klippet)
     } else if (!hasReveal) {
       if (!alreadyDone) markDone(mIdx, sIdx);
       enableContinue();
@@ -828,12 +856,16 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   if (alreadyDone) {
     // Återbesök: tvinga inte fram hela uppläsningen igen. Visa det interaktiva
     // distraktionsavsnittet direkt (alla råd synliga) och lås upp Fortsätt.
-    if (hasReveal && revealMount) {
-      stage.style.display = 'none';
-      revealMount.classList.remove('pending');
-      revealMount.classList.add('show');
-      renderRevealScene(step.reveal, revealMount, mIdx, sIdx, alreadyDone, base);
-      revealMount.dataset.mounted = '1';
+    if (hasReveal) {
+      // Visa distraktionsbilden direkt (sista rubrik-klippet med egen bild)
+      let distClip = null;
+      for (let _i = seq.length - 1; _i >= 0; _i--) {
+        if (seq[_i].kind === 'title' && seq[_i].image) { distClip = seq[_i]; break; }
+      }
+      if (videoEl) { try { videoEl.pause(); } catch (_) {} videoEl.hidden = true; }
+      setMedia(distClip);
+      activateReveal(false);
+      enableContinue();
     } else {
       // Visa sista segmentets bild + text statiskt
       let lastTitle = '', lastBody = '', lastImg = null;
@@ -940,12 +972,19 @@ function buildCockpitSVG() {
   </svg>`;
 }
 
-function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
-  base = base || '';
+// Kärnan i det interaktiva reveal-avsnittet. Renderar in i de element som
+// anges (scen, panel, kontrollrad) – så samma logik kan användas både som
+// fristående block OCH in-place i bildspels-scenen (prickar tonas in på den
+// befintliga bilden utan att något flyttas).
+function buildReveal(data, o) {
+  const base = o.base || '';
   const points = data.points || [];
   const total  = points.length;
   const revealed = new Set();
   let revealedCount = 0;
+
+  const sceneEl = o.sceneEl;
+  const panelEl = o.panelEl;
 
   // Uppläsning: riktig ljudfil (point.audio) om den finns, annars Web Speech.
   let pointAudio = null;
@@ -960,53 +999,35 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
       speakText(point.text);
     }
   }
-  function hasReadAloud(point) {
-    return !!(point && point.audio) || supportsSpeech();
-  }
-
-  const wrap = document.createElement('div');
-  wrap.className = 'reveal-block';
-
-  // ── Control bar: hint + read-aloud toggle ──
-  const bar = document.createElement('div');
-  bar.className = 'reveal-bar';
-  const hint = document.createElement('div');
-  hint.className = 'reveal-hint';
-  hint.innerHTML = `<span class="reveal-hint-icon">👆</span><span>${data.hint || 'Klicka på varje siffra för att se rådet.'}</span>`;
-  bar.appendChild(hint);
 
   const canRead = points.some(p => p.audio) || supportsSpeech();
   let speakOn = canRead;
-  let speakToggle = null;
-  if (canRead) {
-    speakToggle = document.createElement('button');
-    speakToggle.type = 'button';
-    speakToggle.className = 'reveal-speak-toggle on';
-    speakToggle.innerHTML = '🔊 Uppläsning på';
-    speakToggle.addEventListener('click', () => {
-      speakOn = !speakOn;
-      speakToggle.classList.toggle('on', speakOn);
-      speakToggle.innerHTML = speakOn ? '🔊 Uppläsning på' : '🔇 Uppläsning av';
-      if (!speakOn) {
-        try { window.speechSynthesis.cancel(); } catch (_) {}
-        if (pointAudio) { try { pointAudio.pause(); } catch (_) {} }
-      }
-    });
-    bar.appendChild(speakToggle);
+
+  // ── Kontrollrad: hint + uppläsnings-knapp ──
+  if (o.barEl) {
+    const hint = document.createElement('div');
+    hint.className = 'reveal-hint';
+    hint.innerHTML = `<span class="reveal-hint-icon">👆</span><span>${data.hint || 'Klicka på varje siffra för att se rådet.'}</span>`;
+    o.barEl.appendChild(hint);
+    if (canRead) {
+      const speakToggle = document.createElement('button');
+      speakToggle.type = 'button';
+      speakToggle.className = 'reveal-speak-toggle on';
+      speakToggle.innerHTML = '🔊 Uppläsning på';
+      speakToggle.addEventListener('click', () => {
+        speakOn = !speakOn;
+        speakToggle.classList.toggle('on', speakOn);
+        speakToggle.innerHTML = speakOn ? '🔊 Uppläsning på' : '🔇 Uppläsning av';
+        if (!speakOn) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+          if (pointAudio) { try { pointAudio.pause(); } catch (_) {} }
+        }
+      });
+      o.barEl.appendChild(speakToggle);
+    }
   }
-  wrap.appendChild(bar);
 
-  // ── Rad: scen (bild + siffror) till vänster, aktiv textpanel till höger ──
-  // Så att man ser bild, siffror OCH den upplästa texten samtidigt – utan scroll.
-  const row = document.createElement('div');
-  row.className = 'reveal-stage-row';
-
-  const scene = document.createElement('div');
-  scene.className = 'reveal-scene' + (data.image ? ' reveal-scene-img' : '');
-  scene.innerHTML = data.image
-    ? `<img class="reveal-img" src="${data.image}" alt="" aria-hidden="true">`
-    : buildCockpitSVG();
-
+  // ── Progress-badge på scenen ──
   const prog = document.createElement('div');
   prog.className = 'reveal-progress';
   const updateProg = () => {
@@ -1014,12 +1035,11 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
     prog.classList.toggle('complete', revealedCount === total);
   };
   updateProg();
-  scene.appendChild(prog);
+  sceneEl.appendChild(prog);
 
-  // Aktiv textpanel (visar rådet man senast klickat på)
-  const panel = document.createElement('div');
-  panel.className = 'reveal-active';
-  panel.innerHTML = `
+  // ── Aktiv textpanel ──
+  panelEl.classList.add('reveal-active');
+  panelEl.innerHTML = `
     <div class="reveal-active-empty">
       <span class="rae-icon">👈</span>
       <span>Klicka på en siffra i bilden för att läsa och lyssna på rådet.</span>
@@ -1033,13 +1053,13 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
       </div>
       <div class="ra-text"></div>
     </div>`;
-  const paEmpty = panel.querySelector('.reveal-active-empty');
-  const paCard  = panel.querySelector('.reveal-active-card');
-  const paNum   = panel.querySelector('.ra-num');
-  const paIcon  = panel.querySelector('.ra-icon');
-  const paTitle = panel.querySelector('.ra-title');
-  const paText  = panel.querySelector('.ra-text');
-  const paSpeak = panel.querySelector('.ra-speak');
+  const paEmpty = panelEl.querySelector('.reveal-active-empty');
+  const paCard  = panelEl.querySelector('.reveal-active-card');
+  const paNum   = panelEl.querySelector('.ra-num');
+  const paIcon  = panelEl.querySelector('.ra-icon');
+  const paTitle = panelEl.querySelector('.ra-title');
+  const paText  = panelEl.querySelector('.ra-text');
+  const paSpeak = panelEl.querySelector('.ra-speak');
   let activeIdx = -1;
   if (paSpeak) paSpeak.addEventListener('click', () => { if (activeIdx >= 0) playPoint(points[activeIdx]); });
 
@@ -1073,14 +1093,16 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
       if (hs) { hs.classList.add('done'); hs.innerHTML = '✓'; hs.setAttribute('aria-expanded', 'true'); }
       updateProg();
     }
-    // Markera aktiv siffra och visa rådet i panelen (även vid omklick)
     hotspots.forEach((h, j) => h && h.classList.toggle('active', j === i));
     showInPanel(i);
     if (fromClick && speakOn) playPoint(points[i]);
     if (firstTime && revealedCount === total) {
-      wrap.classList.add('all-revealed');
-      if (!wrap.contains(doneMsg)) wrap.appendChild(doneMsg);
-      if (!alreadyDone) { markDone(mIdx, sIdx); enableContinue(); }
+      if (o.doneMount && !o.doneMount.contains(doneMsg)) o.doneMount.appendChild(doneMsg);
+      if (!o.alreadyDone) {
+        markDone(o.mIdx, o.sIdx);
+        enableContinue();
+        pulseContinueBtn();   // highlighta Fortsätt-knappen när allt är klart
+      }
     }
   }
 
@@ -1088,6 +1110,10 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
     const hs = document.createElement('button');
     hs.type = 'button';
     hs.className = 'reveal-hotspot';
+    if (o.animateHotspots) {
+      hs.classList.add('hs-enter');
+      hs.style.animationDelay = (0.12 * i) + 's, ' + (0.12 * i + 0.4) + 's';
+    }
     const fallbackX = total > 1 ? 15 + (i * 70 / (total - 1)) : 50;
     hs.style.left = (p.x != null ? p.x : fallbackX) + '%';
     hs.style.top  = (p.y != null ? p.y : 85) + '%';
@@ -1095,21 +1121,48 @@ function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
     hs.setAttribute('aria-label', `Visa råd ${i + 1}${p.title ? ': ' + p.title : ''}`);
     hs.setAttribute('aria-expanded', 'false');
     hs.addEventListener('click', () => revealPoint(i, true));
-    scene.appendChild(hs);
+    sceneEl.appendChild(hs);
     hotspots[i] = hs;
   });
+
+  // Vid återbesök (steget redan klart): markera alla råd och visa första i panelen.
+  if (o.alreadyDone) {
+    points.forEach((_, i) => revealPoint(i, false));
+    if (total) { showInPanel(0); hotspots.forEach((h, j) => h && h.classList.toggle('active', j === 0)); }
+  }
+}
+
+// Fristående reveal-block (bygger egen scen + panel + kontrollrad) – används
+// utanför bildspels-scenen.
+function renderRevealScene(data, container, mIdx, sIdx, alreadyDone, base) {
+  const wrap = document.createElement('div');
+  wrap.className = 'reveal-block';
+
+  const bar = document.createElement('div');
+  bar.className = 'reveal-bar';
+  wrap.appendChild(bar);
+
+  const row = document.createElement('div');
+  row.className = 'reveal-stage-row';
+
+  const scene = document.createElement('div');
+  scene.className = 'reveal-scene' + (data.image ? ' reveal-scene-img' : '');
+  scene.innerHTML = data.image
+    ? `<img class="reveal-img" src="${data.image}" alt="" aria-hidden="true">`
+    : buildCockpitSVG();
+
+  const panel = document.createElement('div');
+  panel.className = 'reveal-active';
 
   row.appendChild(scene);
   row.appendChild(panel);
   wrap.appendChild(row);
   container.appendChild(wrap);
 
-  // Vid återbesök (steget redan klart): markera alla råd, lås upp och visa
-  // första rådet i panelen (ingen uppläsning).
-  if (alreadyDone) {
-    points.forEach((_, i) => revealPoint(i, false));
-    if (total) { showInPanel(0); hotspots.forEach((h, j) => h && h.classList.toggle('active', j === 0)); }
-  }
+  buildReveal(data, {
+    sceneEl: scene, panelEl: panel, barEl: bar, doneMount: wrap,
+    mIdx, sIdx, alreadyDone, base, animateHotspots: false
+  });
 }
 
 function buildRevealCard(point, i, playFn) {

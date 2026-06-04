@@ -1659,17 +1659,26 @@ tr:last-child td { border-bottom: none; }
   object-fit: cover;
   display: block;
 }
-.seq-img.fade-in { animation: mediaIn .5s ease; }
-@keyframes mediaIn {
-  from { opacity: 0; transform: scale(1.03); }
-  to   { opacity: 1; transform: none; }
-}
+/* Två bildlager som crossfadar (mjuk övergång utan glapp/svart) */
+.seq-img { opacity: 0; }
+.seq-img.seq-img-show { opacity: 1; }
+.seq-img.seq-img-anim { animation: fadeLayerIn .5s ease forwards; }
+@keyframes fadeLayerIn { from { opacity: 0; } to { opacity: 1; } }
 .seq-text {
   flex: 1 1 44%;
   min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+/* När textkolumnen blir interaktiv klick-panel (distraktioner) */
+.seq-text.seq-text-reveal {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.reveal-bar-inplace {
+  margin-bottom: 0;
+  flex-wrap: wrap;
 }
 .seq-title {
   font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
@@ -2397,6 +2406,14 @@ tr:last-child td { border-bottom: none; }
   0%   { box-shadow: 0 3px 10px rgba(0,0,0,.35), 0 0 0 0 rgba(127,53,178,.5); }
   70%  { box-shadow: 0 3px 10px rgba(0,0,0,.35), 0 0 0 14px rgba(127,53,178,0); }
   100% { box-shadow: 0 3px 10px rgba(0,0,0,.35), 0 0 0 0 rgba(127,53,178,0); }
+}
+/* Entré: prickarna tonas/poppar in på bilden (en gång) + fortsätter pulsa */
+.reveal-hotspot.hs-enter {
+  animation: hsEnter .42s ease-out both, hotspotPulse 1.8s ease-out infinite;
+}
+@keyframes hsEnter {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
 /* Rad-layout: bild + siffror till vänster, aktiv textpanel till höger */
