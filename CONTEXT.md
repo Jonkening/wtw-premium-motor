@@ -268,8 +268,14 @@ segmentets bild), rubrik + brödtext till höger. Media byts vid varje rubrik-kl
 - `kind: 'title'` → byter media (egen `image`, annars videon) och visar rubriken
   (Playfair + korall-streck). `kind: 'body'` → brödtext; flera `lines` byts av i takt
   med klippets uppspelningstid.
-- `kind: 'bridge'` → visar sin text och crossfadar bort narrations-scenen samtidigt som
-  det interaktiva `reveal`-avsnittet fälls in (`mountReveal`).
+- `kind: 'bridge'` → aktiverar det interaktiva `reveal`-avsnittet IN-PLACE på samma bild
+  (prickarna tonas in, textkolumnen blir klick-panel). Med eget `src` spelas ett
+  övergångsljud; utan `src` stannar sekvensen direkt vid listan (eco-driving).
+- **`layout: 'overlay'`** → bild i full bredd med texten ovanpå (textremsa) under
+  uppläsningen, och klick-texten UNDER bilden. Standard (utelämnat) = `split`
+  (media vänster, text höger). Eco-driving använder overlay.
+- **`reveal.closingText` / `reveal.closingAudio`** → visas som "klar"-ruta och spelas
+  när alla punkter avslöjats (t.ex. eco-drivings avslutande mening + slutljud).
 - `gapAfter` = paus (sek) efter klippet. Default 1.3 s efter rubrik, 0.7 s annars –
   **den längre pausen efter rubriken gör segmenten tydliga**.
 - Media-box är 16:9 med `object-fit: cover`; bilder med annan ratio beskärs mjukt.

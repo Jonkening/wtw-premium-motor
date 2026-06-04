@@ -639,15 +639,28 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   const seq  = step.audioSequence || [];
   const hasReveal = !!step.reveal;
   const revealAfter = hasReveal && step.reveal.revealAfterSequence !== false;
+  // Layout: 'split' (standard – media vänster, text höger) eller 'overlay'
+  // (text ovanpå bilden under uppläsning, klick-text UNDER bilden).
+  const overlay = step.layout === 'overlay';
 
-  // ── Bildspels-scen: media (video/bild) till vänster, rubrik + text till höger ──
+  // ── Bildspels-scen ──
   const stage = document.createElement('div');
-  stage.className = 'seq-stage';
+  stage.className = 'seq-stage' + (overlay ? ' seq-stage-overlay' : '');
   container.appendChild(stage);
 
   const media = document.createElement('div');
   media.className = 'seq-media';
   stage.appendChild(media);
+
+  // Overlay-läge: textremsa ovanpå bilden under uppläsningen
+  let capOverlay = null, capText = null;
+  if (overlay) {
+    capOverlay = document.createElement('div');
+    capOverlay.className = 'video-caption-overlay';
+    capOverlay.innerHTML = `<div class="caption-text"></div>`;
+    media.appendChild(capOverlay);
+    capText = capOverlay.querySelector('.caption-text');
+  }
 
   // Video används för segment utan egen bild (t.ex. Avsnitt 1)
   let videoEl = null;
@@ -679,13 +692,20 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   seq.forEach(c => { if (c.image) { const pre = new Image(); pre.src = base + c.image; } });
   if (step.reveal && step.reveal.image) { const pre = new Image(); pre.src = step.reveal.image; }
 
-  // Textkolumn: rubrik + brödtext
-  const textCol = document.createElement('div');
-  textCol.className = 'seq-text';
-  textCol.innerHTML = `<div class="seq-title"></div><div class="seq-body"></div>`;
-  stage.appendChild(textCol);
-  const titleEl = textCol.querySelector('.seq-title');
-  const bodyEl  = textCol.querySelector('.seq-body');
+  // Split-läge: textkolumn till höger. Overlay-läge: tom "below"-container under bilden.
+  let textCol = null, titleEl = null, bodyEl = null, belowEl = null;
+  if (overlay) {
+    belowEl = document.createElement('div');
+    belowEl.className = 'seq-below';
+    stage.appendChild(belowEl);
+  } else {
+    textCol = document.createElement('div');
+    textCol.className = 'seq-text';
+    textCol.innerHTML = `<div class="seq-title"></div><div class="seq-body"></div>`;
+    stage.appendChild(textCol);
+    titleEl = textCol.querySelector('.seq-title');
+    bodyEl  = textCol.querySelector('.seq-body');
+  }
 
   function fadeSwap(el, text) {
     el.textContent = text || '';
@@ -693,11 +713,25 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     void el.offsetWidth;              // starta om animationen
     el.classList.add('fade-in');
   }
+  // Visa rubrik/brödtext. Overlay → som textremsa ovanpå bilden; split → i kolumnen.
+  function setOverlayCap(text, isTitle) {
+    if (!text) { capOverlay.classList.remove('visible'); return; }
+    capText.textContent = text;
+    capText.classList.toggle('caption-title', !!isTitle);
+    capOverlay.classList.add('visible');
+    capText.classList.remove('fade-in');
+    void capText.offsetWidth;
+    capText.classList.add('fade-in');
+  }
   function setTitle(text) {
+    if (overlay) { setOverlayCap(text, true); return; }
     titleEl.style.display = text ? '' : 'none';
     if (text) fadeSwap(titleEl, text);
   }
-  function setBody(text) { fadeSwap(bodyEl, text || ''); }
+  function setBody(text) {
+    if (overlay) { setOverlayCap(text, false); return; }
+    fadeSwap(bodyEl, text || '');
+  }
 
   // Crossfada in en bild i det bakre lagret och lägg det överst. Animation-baserad
   // (inte transition) för pålitlig rendering. front fångas vid anropet.
@@ -754,18 +788,35 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     });
     // Bara gradient-overlayn behövs – inte hela .reveal-scene (krockar med flex).
     media.classList.add('reveal-scene-img');
-    // Textkolumnen blir kontrollrad + klick-panel
-    textCol.classList.add('seq-text-reveal');
-    textCol.innerHTML = '';
+    if (overlay && capOverlay) { capOverlay.classList.remove('visible'); capOverlay.style.display = 'none'; }  // dölj uppläsnings-texten
+
+    // Var hamnar kontrollrad + klick-panel? Overlay → under bilden. Split → i kolumnen.
+    const host = overlay ? belowEl : textCol;
+    if (!overlay) textCol.classList.add('seq-text-reveal');
+    host.classList.add('reveal-host');
+    host.innerHTML = '';
     const bar = document.createElement('div');
     bar.className = 'reveal-bar reveal-bar-inplace';
     const panel = document.createElement('div');
-    textCol.appendChild(bar);
-    textCol.appendChild(panel);
+    host.appendChild(bar);
+    host.appendChild(panel);
     buildReveal(step.reveal, {
-      sceneEl: media, panelEl: panel, barEl: bar, doneMount: textCol,
-      mIdx, sIdx, alreadyDone, base, animateHotspots: !!animate
+      sceneEl: media, panelEl: panel, barEl: bar, doneMount: host,
+      mIdx, sIdx, alreadyDone, base, animateHotspots: !!animate,
+      doneText: step.reveal.closingText,         // ev. avslutande text som "klar"-ruta
+      onComplete: onRevealComplete
     });
+  }
+
+  // När alla råd avslöjats: spela ev. slutljud (men inte vid återbesök).
+  let completed = false;
+  function onRevealComplete() {
+    if (completed || alreadyDone) return;
+    completed = true;
+    const r = step.reveal || {};
+    if (r.closingAudio) {
+      try { new Audio(base + r.closingAudio).play().catch(() => {}); } catch (_) {}
+    }
   }
 
   // ── Ljudklipp i sekvens ──
@@ -795,10 +846,12 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     if (c.kind === 'title') {
       setMedia(c);            // byt bild/video vid segmentstart
       setTitle(c.text);
-      setBody('');
+      if (!overlay) setBody('');   // overlay delar textremsa – rubriken får stå kvar
     } else if (c.kind === 'bridge') {
-      setBody(c.text || '');
+      if (c.text) setBody(c.text);
       if (revealAfter) activateReveal(true);
+      // Bridge utan eget ljud → stanna här (reveal är interaktiv/gate:ad)
+      if (!c.src) return;
     } else {
       const first = (c.lines && c.lines[0]) || c.text || '';
       lineIdx = 0;
@@ -1070,7 +1123,7 @@ function buildReveal(data, o) {
 
   const doneMsg = document.createElement('div');
   doneMsg.className = 'reveal-done-msg';
-  doneMsg.textContent = 'Bra jobbat! Du har sett alla råd – klicka på "Fortsätt" för att gå vidare.';
+  doneMsg.textContent = o.doneText || 'Bra jobbat! Du har sett alla råd – klicka på "Fortsätt" för att gå vidare.';
 
   const hotspots = [];
 
@@ -1088,6 +1141,7 @@ function buildReveal(data, o) {
     if (fromClick && speakOn) playPoint(points[i]);
     if (firstTime && revealedCount === total) {
       if (o.doneMount && !o.doneMount.contains(doneMsg)) o.doneMount.appendChild(doneMsg);
+      if (typeof o.onComplete === 'function') o.onComplete();
       if (!o.alreadyDone) {
         markDone(o.mIdx, o.sIdx);
         enableContinue();

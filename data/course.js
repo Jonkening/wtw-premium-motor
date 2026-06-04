@@ -98,13 +98,13 @@ const COURSE = [
           { kind: 'body', src: 's3-brod.mp3', gapAfter: 1.0, lines: [
             'Hastighetsgränser är baserade på vägens egenskaper, trafikflöde och särskilda risker. Att köra över hastighetsgränsen ökar risken för olyckor och skadorna blir oftast allvarligare ju fortare du kör.',
             'Högre hastighet innebär även längre stoppsträcka och mindre tid att reagera på oväntade situationer.',
-            'Vid nedsatt sikt och halt väglag behöver du alltid anpassa farten ytterligare. Att respektera hastighetsgränser är ett av de enklaste och mest effektiva sätten att öka trafiksäkerheten.'
+            'Vid nedsatt sikt och halka behöver du alltid anpassa farten ytterligare. Att respektera hastighetsgränser är ett av de enklaste och mest effektiva sätten att öka trafiksäkerheten.'
           ] },
 
           { kind: 'title', text: 'Säkerhetsavstånd', src: 's4-rubrik.mp3', image: 's4-bild.png', gapAfter: 1.4 },
           { kind: 'body', src: 's4-brod.mp3', gapAfter: 1.0, lines: [
             'Att hålla ett lämpligt säkerhetsavstånd till fordonet framför ger dig tid att reagera om något oväntat skulle hända.',
-            'Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som regn, snö, dimma, halt väglag eller lågt stående sol.',
+            'Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som regn, snö, dimma, halka eller lågt stående sol.',
             'Att inte hålla tillräckligt avstånd till framförvarande fordon är den vanligaste orsaken till påkörningar bakifrån, vilket kan leda till allvarliga skador.'
           ] },
 
@@ -112,7 +112,7 @@ const COURSE = [
           { kind: 'body', src: 's5-brod.mp3', gapAfter: 1.0, lines: [
             'Regelbundna kontroller av fordonets underhåll kan förhindra olyckor. Förutom att serva fordonet enligt tillverkarens rekommendationer vilar ett ansvar på dig som förare att kontrollera att fordonet är säkert att framföra.',
             'Däckens mönsterdjup samt däcktryck är avgörande för fordonets väghållning inklusive bromsförmåga och behöver därför ses över kontinuerligt.',
-            'Kontrollera även att lyktor och bromsar fungerar som de ska. Var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.'
+            'Kontrollera även att lyktor och bromsar fungerar som de ska. Samt var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.'
           ] },
 
           { kind: 'title', text: 'Distraktioner', src: 's6-rubrik.mp3', image: 'distraktion.png', gapAfter: 1.4 },
@@ -153,7 +153,7 @@ const COURSE = [
         options: [
           { text: 'Längre stoppsträcka, mindre tid att reagera och oftast allvarligare skador', correct: true, fb: 'Rätt. Högre hastighet ger längre stoppsträcka, mindre tid att reagera på oväntade situationer och gör att skadorna oftast blir allvarligare.' },
           { text: 'Kortare stoppsträcka eftersom bromsarna arbetar hårdare', correct: false, fb: 'Nej, tvärtom. Högre hastighet ger längre stoppsträcka – inte kortare.' },
-          { text: 'Ingen skillnad så länge du har bra däck', correct: false, fb: 'Nej. Risken och stoppsträckan ökar med hastigheten – och vid nedsatt sikt och halt väglag måste farten sänkas ytterligare.' },
+          { text: 'Ingen skillnad så länge du har bra däck', correct: false, fb: 'Nej. Risken och stoppsträckan ökar med hastigheten – och vid nedsatt sikt och halka måste farten sänkas ytterligare.' },
           { text: 'Mindre risk eftersom du snabbare lämnar farliga sträckor', correct: false, fb: 'Nej. Att köra över hastighetsgränsen ökar risken för olyckor och gör skadorna allvarligare.' }
         ]
       },
@@ -163,7 +163,7 @@ const COURSE = [
         intro: 'Det regnar och vägbanan är våt. Du kör bakom ett annat fordon på en landsväg.',
         question: 'Hur bör du tänka kring säkerhetsavståndet?',
         options: [
-          { text: 'Öka avståndet – det bör ökas både med hastigheten och vid dåliga väderförhållanden', correct: true, fb: 'Rätt. Säkerhetsavståndet bör ökas i förhållande till hastigheten och vid dåligt väder som regn, snö, dimma, halt väglag eller lågt stående sol. För kort avstånd är den vanligaste orsaken till påkörningar bakifrån.' },
+          { text: 'Öka avståndet – det bör ökas både med hastigheten och vid dåliga väderförhållanden', correct: true, fb: 'Rätt. Säkerhetsavståndet bör ökas i förhållande till hastigheten och vid dåligt väder som regn, snö, dimma, halka eller lågt stående sol. För kort avstånd är den vanligaste orsaken till påkörningar bakifrån.' },
           { text: 'Behåll samma avstånd som vid torrt väglag', correct: false, fb: 'Nej. Vid dåliga väderförhållanden behöver avståndet ökas – väta förlänger stoppsträckan.' },
           { text: 'Minska avståndet så att du ser bättre genom regnet', correct: false, fb: 'Nej. Kortare avstånd ger mindre tid att reagera och är den vanligaste orsaken till påkörningar bakifrån.' },
           { text: 'Avståndet spelar ingen roll om du håller hastigheten', correct: false, fb: 'Nej. Att hålla tillräckligt avstånd ger dig tid att reagera om något oväntat händer.' }
@@ -196,20 +196,37 @@ const COURSE = [
       {
         type: 'video',
         heading: 'Eco-driving',
-        suggestion: 'Fordon på landsväg med grön omgivning',
-        manus: [
-          'För att bli en säkrare och mer effektiv förare så är det viktigt att vara medveten om potentiella faror på vägen och att alltid vara förberedd på det oväntade. Genom att kontinuerligt skanna vägen framför och bakom dig samt i döda vinklar, kan du tidigt identifiera potentiella faror.',
-          'Att hålla lämpligt säkerhetsavstånd till fordonet framför samt anpassa din körning efter väderförhållanden, trafikflöde och vägkvalitet ger dig mer tid att reagera om något oväntat inträffar.',
-          'Eco-driving eller klimatsmart körning syftar till att köra på ett sätt som förbrukar så lite bränsle eller el som möjligt, att köra lugnt och kontrollerat och med god framförhållning. Några enkla tekniker inkluderar:',
-          { list: [
-            'Mjuk acceleration och inbromsning.',
-            'Hålla jämn hastighet inom hastighetsbegränsningarna.',
-            'Planera körning utifrån yttre omständigheter och ha rekommenderat lufttryck i däcken.',
-            'Undvika att köra runt med takbox eller tung last i onödan.',
-            'Serva ditt fordon enligt instruktionsboken.'
+        layout: 'overlay',                 // bild som bakgrund, text ovanpå; klick-text under
+        audioBase: 'assets/echodriving/',
+        audioSequence: [
+          { kind: 'title', text: 'Eco-driving', src: 'rubrik.mp3', image: 'bild.png', gapAfter: 1.2 },
+          { kind: 'body', src: 'brod.mp3', gapAfter: 0.3, lines: [
+            'För att bli en säkrare och mer effektiv förare så är det viktigt att vara medveten om potentiella faror på vägen och att alltid vara förberedd på det oväntade. Genom att kontinuerligt skanna vägen framför och bakom dig samt i döda vinklar, kan du tidigt identifiera potentiella faror.',
+            'Att hålla lämpligt säkerhetsavstånd till fordonet framför samt anpassa din körning efter väderförhållanden, trafikflöde och vägkvalitet ger dig mer tid att reagera om något oväntat inträffar.',
+            'Eco-driving eller klimatsmart körning syftar till att köra på ett sätt som förbrukar så lite bränsle eller el som möjligt, att köra lugnt och kontrollerat och med god framförhållning. Några enkla tekniker inkluderar:'
           ] },
-          'Kom dock ihåg att trafiksäkerhet alltid prioriteras högre än att köra klimatsmart.'
-        ]
+          // bridge utan eget ljud → aktiverar listan direkt när brödtexten är klar
+          { kind: 'bridge' }
+        ],
+        reveal: {
+          revealAfterSequence: true,
+          image: 'assets/echodriving/bild.png',
+          hint: 'Klicka på de fem siffrorna för att avslöja varje eco-driving-teknik – och lyssna.',
+          closingText: 'Kom dock ihåg att trafiksäkerhet alltid prioriteras högre än att köra klimatsmart.',
+          closingAudio: 'slut.mp3',
+          points: [
+            { x: 19, y: 76, icon: '🚗', title: 'Mjuk körning', audio: 'e1.mp3',
+              text: 'Mjuk acceleration och inbromsning.' },
+            { x: 31, y: 44, icon: '📏', title: 'Jämn hastighet', audio: 'e2.mp3',
+              text: 'Hålla jämn hastighet inom hastighetsbegränsningarna.' },
+            { x: 56, y: 80, icon: '🛞', title: 'Rätt lufttryck', audio: 'e3.mp3',
+              text: 'Planera körning utifrån yttre omständigheter och ha rekommenderat lufttryck i däcken.' },
+            { x: 34, y: 37, icon: '📦', title: 'Undvik tung last', audio: 'e4.mp3',
+              text: 'Undvika att köra runt med takbox eller tung last i onödan.' },
+            { x: 57, y: 50, icon: '🔧', title: 'Serva fordonet', audio: 'e5.mp3',
+              text: 'Serva ditt fordon enligt instruktionsboken.' }
+          ]
+        }
       },
       {
         type: 'dragdrop',
@@ -260,7 +277,7 @@ const COURSE = [
             'Dokumentera olyckan genom att ta bilder på skadorna och olycksplatsen ur olika vinklar. Notera tid, datum, plats och andra relevanta detaljer.',
             'Skriv upp registreringsnummer på eventuella fordon som är involverade och ta foto på motpartens körkort.',
             'Samla vittnesmål: Om det finns vittnen till olyckan, be om deras kontaktuppgifter.',
-            'Anmäl skadan: Anmäl skadan till ditt försäkringsbolag så snart som möjligt.'
+            'Anmäl skadan till ditt försäkringsbolag så snart som möjligt.'
           ] },
           { h: 'Uppföljning efter skada' },
           'För att dra lärdom av skador som inträffat och för att minska risken att ytterligare skador sker är det viktigt med uppföljning. Ett företag som har koll på och följer upp sina skador kan informera sina anställda i förebyggande syfte och på så sätt öka medvetenheten om risker i trafiken hos samtliga förare.'
@@ -317,7 +334,7 @@ const COURSE = [
           'Viltolyckor utgör en betydande risk för trafiksäkerheten, särskilt i områden där djur ofta korsar vägar. Därför är det viktigt att:',
           { list: [
             'Vara uppmärksam på varningsskyltar som indikerar områden där vilda djur ofta passerar, längs med skogskanter, åkrar, sjöar samt där viltstängsel börjar eller slutar.',
-            'Sänka hastigheten i markerade riskområden, särskilt under skymning och gryning då djur är mest aktiva.',
+            'Sänka hastigheten i markerade riskområden, särskilt under skymning och gryning. Det är då djur är mest aktiva.',
             'Använda helljus när det är möjligt på natten för att se och bli sedd av vilda djur i god tid.'
           ] },
           { h: 'Om du ser ett djur på vägen' },
