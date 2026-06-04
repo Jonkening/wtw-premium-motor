@@ -1695,9 +1695,16 @@ tr:last-child td { border-bottom: none; }
   to { opacity: 0; transform: translate(-50%, -50%) scale(.4); }
 }
 
-/* Overlay-läge: bild i full bredd, text ovanpå, klick-panel under bilden */
-.seq-stage-overlay { flex-direction: column; gap: 16px; align-items: stretch; }
-.seq-stage-overlay .seq-media { flex: none; width: 100%; align-self: stretch; }
+/* Overlay-läge: bild i full bredd, text ovanpå, klick-panel under bilden.
+   Bilden får en tak-höjd så klick-texten under syns utan att man scrollar. */
+.seq-stage-overlay { flex-direction: column; gap: 14px; align-items: stretch; }
+.seq-stage-overlay .seq-media {
+  flex: none;
+  width: 100%;
+  align-self: stretch;
+  aspect-ratio: auto;
+  height: clamp(220px, 42vh, 420px);
+}
 /* Caption-texten ligger ovanpå bildlagren + starkare scrim för läsbarhet */
 .seq-media .video-caption-overlay {
   z-index: 5;

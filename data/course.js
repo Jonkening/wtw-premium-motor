@@ -216,7 +216,7 @@ const COURSE = [
           leadAudio: 'fortext.mp3',                        // spelas när listan dyker upp
           closingText: 'Kom dock ihåg att trafiksäkerhet alltid prioriteras högre än att köra klimatsmart.',
           closingAudio: 'slut.mp3',
-          closingDelay: 1600,                              // visas lite efter sista klicket
+          closingDelay: 900,                               // paus EFTER att siffrans ljud talat klart
           points: [
             { x: 19, y: 76, icon: '🚗', title: 'Mjuk körning', audio: 'e1.mp3',
               text: 'Mjuk acceleration och inbromsning.' },

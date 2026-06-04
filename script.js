@@ -822,6 +822,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     buildReveal(step.reveal, {
       sceneEl: media, panelEl: panel, barEl: bar, doneMount: host,
       mIdx, sIdx, alreadyDone, base, animateHotspots: !!animate, revealAll: !!revealAll,
+      hasClosing: !!(r.closingText || r.closingAudio),
       // I overlay visas avslutningen på bilden i stället för i grön ruta nedanför
       suppressDoneMsg: overlay && !!r.closingText,
       doneText: overlay ? null : r.closingText,
@@ -829,17 +830,17 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     });
   }
 
-  // När alla råd avslöjats: lite senare → byt rubriken på bilden till avslutningen,
-  // ta bort knapparna och spela slutljudet. (Inte vid återbesök.)
+  // När alla råd avslöjats (och sista punktens uppläsning är klar): efter en kort
+  // paus → byt rubriken på bilden till avslutningen, ta bort knapparna och spela
+  // slutljudet. done() körs först när slutljudet talat klart (låser upp Fortsätt).
   let completed = false;
-  function onRevealComplete() {
-    if (completed || alreadyDone) return;
+  function onRevealComplete(done) {
+    if (completed) { if (done) done(); return; }
     completed = true;
     const r = step.reveal || {};
-    const delay = (typeof r.closingDelay === 'number') ? r.closingDelay : 1400;
+    const pause = (typeof r.closingDelay === 'number') ? r.closingDelay : 700;
     setTimeout(() => {
       if (overlay && r.closingText) {
-        // Ta bort knapparna och visa avslutningen tydligt högst upp på bilden
         media.querySelectorAll('.reveal-hotspot').forEach(h => {
           h.classList.add('hs-out');
           setTimeout(() => h.remove(), 350);
@@ -849,9 +850,15 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
         setTopHeading(r.closingText, 'closing');
       }
       if (r.closingAudio) {
-        try { new Audio(base + r.closingAudio).play().catch(() => {}); } catch (_) {}
+        try {
+          const ca = new Audio(base + r.closingAudio);
+          ca.addEventListener('ended', () => { if (done) done(); }, { once: true });
+          ca.play().catch(() => { if (done) done(); });
+        } catch (_) { if (done) done(); }
+      } else if (done) {
+        done();
       }
-    }, delay);
+    }, pause);
   }
 
   // ── Ljudklipp i sekvens ──
@@ -1206,11 +1213,38 @@ function buildReveal(data, o) {
     if (fromClick && speakOn) playPoint(points[i]);
     if (firstTime && revealedCount === total) {
       if (!o.suppressDoneMsg && o.doneMount && !o.doneMount.contains(doneMsg)) o.doneMount.appendChild(doneMsg);
-      if (typeof o.onComplete === 'function') o.onComplete();
-      if (!o.alreadyDone) {
-        markDone(o.mIdx, o.sIdx);
+      if (!o.alreadyDone) markDone(o.mIdx, o.sIdx);
+      // Lås upp + pulsa Fortsätt – men först när avslutningen lästs upp
+      const finalize = () => {
+        if (o.alreadyDone) return;
         enableContinue();
-        pulseContinueBtn();   // highlighta Fortsätt-knappen när allt är klart
+        pulseContinueBtn();
+      };
+      if (o.alreadyDone) {
+        // inget – Fortsätt redan upplåst
+      } else if (o.revealAll) {
+        // "Hoppa över": visa ev. avslutning men lås upp direkt
+        if (typeof o.onComplete === 'function') o.onComplete(function () {});
+        finalize();
+      } else if (!o.hasClosing) {
+        // Ingen avslutning (t.ex. modul 2) → lås upp direkt
+        finalize();
+      } else {
+        // Avslutning finns: vänta tills punktens uppläsning talat klart, kör sedan
+        // avslutningen, och lås upp Fortsätt först när den talat färdigt.
+        let fired = false;
+        const runComplete = () => {
+          if (fired) return; fired = true;
+          if (typeof o.onComplete === 'function') o.onComplete(finalize);
+          else finalize();
+        };
+        if (pointAudio && !pointAudio.paused && !pointAudio.ended) {
+          pointAudio.addEventListener('ended', runComplete, { once: true });
+          pointAudio.addEventListener('error', runComplete, { once: true });
+          setTimeout(runComplete, 12000);   // säkerhetsnät om ljudet aldrig avslutas
+        } else {
+          runComplete();
+        }
       }
     }
   }
