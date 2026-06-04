@@ -203,7 +203,7 @@ const COURSE = [
           { kind: 'body', src: 'brod.mp3', gapAfter: 0.3, lines: [
             'För att bli en säkrare och mer effektiv förare så är det viktigt att vara medveten om potentiella faror på vägen och att alltid vara förberedd på det oväntade. Genom att kontinuerligt skanna vägen framför och bakom dig samt i döda vinklar, kan du tidigt identifiera potentiella faror.',
             'Att hålla lämpligt säkerhetsavstånd till fordonet framför samt anpassa din körning efter väderförhållanden, trafikflöde och vägkvalitet ger dig mer tid att reagera om något oväntat inträffar.',
-            'Eco-driving eller klimatsmart körning syftar till att köra på ett sätt som förbrukar så lite bränsle eller el som möjligt, att köra lugnt och kontrollerat och med god framförhållning. Några enkla tekniker inkluderar:'
+            'Eco-driving eller klimatsmart körning syftar till att köra på ett sätt som förbrukar så lite bränsle eller el som möjligt, att köra lugnt och kontrollerat och med god framförhållning.'
           ] },
           // bridge utan eget ljud → aktiverar listan direkt när brödtexten är klar
           { kind: 'bridge' }
@@ -211,7 +211,6 @@ const COURSE = [
         reveal: {
           revealAfterSequence: true,
           image: 'assets/echodriving/bild.png',
-          hint: 'Klicka på de fem siffrorna för att avslöja varje eco-driving-teknik – och lyssna.',
           leadText: 'Några enkla tekniker inkluderar:',   // rubrik på bilden när listan visas
           leadAudio: 'fortext.mp3',                        // spelas när listan dyker upp
           closingText: 'Kom dock ihåg att trafiksäkerhet alltid prioriteras högre än att köra klimatsmart.',

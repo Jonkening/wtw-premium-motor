@@ -1134,11 +1134,11 @@ function buildReveal(data, o) {
   const canRead = points.some(p => p.audio) || supportsSpeech();
   let speakOn = canRead;
 
-  // ── Kontrollrad: bara ledtråds-texten (ingen uppläsnings-knapp) ──
-  if (o.barEl) {
+  // ── Kontrollrad: ledtråds-texten (visas bara om data.hint finns) ──
+  if (o.barEl && data.hint) {
     const hint = document.createElement('div');
     hint.className = 'reveal-hint';
-    hint.innerHTML = `<span class="reveal-hint-icon">👆</span><span>${data.hint || 'Klicka på varje siffra för att se rådet.'}</span>`;
+    hint.innerHTML = `<span class="reveal-hint-icon">👆</span><span>${data.hint}</span>`;
     o.barEl.appendChild(hint);
   }
 
