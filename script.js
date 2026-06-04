@@ -746,6 +746,12 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     if (revealActivated) return;
     revealActivated = true;
     // Scenen blir interaktiv (bibehåller exakt samma bild som redan visas).
+    // frontLayer pekar redan på distraktionsskiktet (satt synkront i showImage).
+    // Forcera det till opacity:1 oavsett om decode-callbacken hunnit köra.
+    [layerA, layerB].forEach(im => {
+      im.classList.remove('seq-img-anim', 'seq-img-show');
+      im.style.opacity = (im === frontLayer) ? '1' : '0';
+    });
     // Bara gradient-overlayn behövs – inte hela .reveal-scene (krockar med flex).
     media.classList.add('reveal-scene-img');
     // Textkolumnen blir kontrollrad + klick-panel
@@ -1003,28 +1009,12 @@ function buildReveal(data, o) {
   const canRead = points.some(p => p.audio) || supportsSpeech();
   let speakOn = canRead;
 
-  // ── Kontrollrad: hint + uppläsnings-knapp ──
+  // ── Kontrollrad: bara ledtråds-texten (ingen uppläsnings-knapp) ──
   if (o.barEl) {
     const hint = document.createElement('div');
     hint.className = 'reveal-hint';
     hint.innerHTML = `<span class="reveal-hint-icon">👆</span><span>${data.hint || 'Klicka på varje siffra för att se rådet.'}</span>`;
     o.barEl.appendChild(hint);
-    if (canRead) {
-      const speakToggle = document.createElement('button');
-      speakToggle.type = 'button';
-      speakToggle.className = 'reveal-speak-toggle on';
-      speakToggle.innerHTML = '🔊 Uppläsning på';
-      speakToggle.addEventListener('click', () => {
-        speakOn = !speakOn;
-        speakToggle.classList.toggle('on', speakOn);
-        speakToggle.innerHTML = speakOn ? '🔊 Uppläsning på' : '🔇 Uppläsning av';
-        if (!speakOn) {
-          try { window.speechSynthesis.cancel(); } catch (_) {}
-          if (pointAudio) { try { pointAudio.pause(); } catch (_) {} }
-        }
-      });
-      o.barEl.appendChild(speakToggle);
-    }
   }
 
   // ── Progress-badge på scenen ──
@@ -1111,8 +1101,18 @@ function buildReveal(data, o) {
     hs.type = 'button';
     hs.className = 'reveal-hotspot';
     if (o.animateHotspots) {
+      // Entré: tonas in i ordning 1→2→3→4
+      const enterDelay = (0.15 * i).toFixed(2) + 's';
+      // Puls: hela cykeln = total * 1.4s, varje siffra startar sin puls
+      // efter enterDelay + 0.5s (vänta tills den är synlig) + i * 1.4s offset
+      const cycleLen = (total * 1.4).toFixed(2) + 's';
+      const pulseDelay = (0.15 * i + 0.5 + i * 1.4).toFixed(2) + 's';
       hs.classList.add('hs-enter');
-      hs.style.animationDelay = (0.12 * i) + 's, ' + (0.12 * i + 0.4) + 's';
+      // hsEnter-animation: enkel delay
+      // hotspotSeq-animation: sekvensiell puls med lång cykel
+      hs.style.setProperty('--hs-enter-delay', enterDelay);
+      hs.style.setProperty('--hs-cycle', cycleLen);
+      hs.style.setProperty('--hs-pulse-delay', pulseDelay);
     }
     const fallbackX = total > 1 ? 15 + (i * 70 / (total - 1)) : 50;
     hs.style.left = (p.x != null ? p.x : fallbackX) + '%';
