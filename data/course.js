@@ -88,34 +88,34 @@ const COURSE = [
             'Att förstå och praktisera grundläggande trafiksäkerhet är avgörande för att minimera risken för olyckor och skador på vägarna.'
           ] },
 
-          { kind: 'title', text: 'Trafikregler', src: 's2-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'title', text: 'Trafikregler', src: 's2-rubrik.mp3', image: 's2-bild.png', gapAfter: 1.4 },
           { kind: 'body', src: 's2-brod.mp3', gapAfter: 1.0, lines: [
             'Trafikregler och lagar är utformade för att skydda samtliga trafikanter.',
             'Att följa dessa regler är inte bara en juridisk skyldighet utan också en moralisk plikt mot dig själv och andra trafikanter.'
           ] },
 
-          { kind: 'title', text: 'Hastighetsgränser', src: 's3-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'title', text: 'Hastighetsgränser', src: 's3-rubrik.mp3', image: 's3-bild.png', gapAfter: 1.4 },
           { kind: 'body', src: 's3-brod.mp3', gapAfter: 1.0, lines: [
             'Hastighetsgränser är baserade på vägens egenskaper, trafikflöde och särskilda risker. Att köra över hastighetsgränsen ökar risken för olyckor och skadorna blir oftast allvarligare ju fortare du kör.',
             'Högre hastighet innebär även längre stoppsträcka och mindre tid att reagera på oväntade situationer.',
             'Vid nedsatt sikt och halt väglag behöver du alltid anpassa farten ytterligare. Att respektera hastighetsgränser är ett av de enklaste och mest effektiva sätten att öka trafiksäkerheten.'
           ] },
 
-          { kind: 'title', text: 'Säkerhetsavstånd', src: 's4-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'title', text: 'Säkerhetsavstånd', src: 's4-rubrik.mp3', image: 's4-bild.png', gapAfter: 1.4 },
           { kind: 'body', src: 's4-brod.mp3', gapAfter: 1.0, lines: [
             'Att hålla ett lämpligt säkerhetsavstånd till fordonet framför ger dig tid att reagera om något oväntat skulle hända.',
             'Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som regn, snö, dimma, halt väglag eller lågt stående sol.',
             'Att inte hålla tillräckligt avstånd till framförvarande fordon är den vanligaste orsaken till påkörningar bakifrån, vilket kan leda till allvarliga skador.'
           ] },
 
-          { kind: 'title', text: 'Fordonsunderhåll', src: 's5-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'title', text: 'Fordonsunderhåll', src: 's5-rubrik.mp3', image: 's5-bild.png', gapAfter: 1.4 },
           { kind: 'body', src: 's5-brod.mp3', gapAfter: 1.0, lines: [
             'Regelbundna kontroller av fordonets underhåll kan förhindra olyckor. Förutom att serva fordonet enligt tillverkarens rekommendationer vilar ett ansvar på dig som förare att kontrollera att fordonet är säkert att framföra.',
             'Däckens mönsterdjup samt däcktryck är avgörande för fordonets väghållning inklusive bromsförmåga och behöver därför ses över kontinuerligt.',
             'Kontrollera även att lyktor och bromsar fungerar som de ska. Var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.'
           ] },
 
-          { kind: 'title', text: 'Distraktioner', src: 's6-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'title', text: 'Distraktioner', src: 's6-rubrik.mp3', image: 'distraktion.png', gapAfter: 1.4 },
           { kind: 'body', src: 's6-brod.mp3', gapAfter: 0.4, lines: [
             'Distraktioner under körning är en vanlig orsak till att skador inträffar. Att använda mobiltelefon, knappa på infotainmentsystem eller äta mat gör att din uppmärksamhet på vägen och omgivningen försämras.'
           ] },

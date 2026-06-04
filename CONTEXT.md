@@ -244,26 +244,37 @@ För längre avsnitt där berättarrösten är uppdelad i separata ljudklipp (en
 loopande bakgrundsvideon, med en textremsa per klipp. Hanteras av
 `renderVideoSequence()` (egen gren i `renderVideo` när `step.audioSequence` finns).
 
+Layouten är ett **bildspel i två kolumner**: media till vänster (video eller
+segmentets bild), rubrik + brödtext till höger. Media byts vid varje rubrik-klipp.
+
 ```js
 {
   type: 'video',
-  videoSrc: 'assets/grundlaggande/video.mp4',
+  videoSrc: 'assets/grundlaggande/video.mp4',   // media för segment UTAN egen bild
   lockPlayback: true,
-  audioBase: 'assets/grundlaggande/',     // prefix för src nedan
+  audioBase: 'assets/grundlaggande/',     // prefix för src/image nedan
   audioSequence: [
-    { kind: 'title', text: 'Rubrik', src: 's1-rubrik.mp3', gapAfter: 1.4 },
+    { kind: 'title', text: 'Rubrik', src: 's1-rubrik.mp3', gapAfter: 1.4 },   // ingen image → video
     { kind: 'body',  src: 's1-brod.mp3', gapAfter: 1.0,
       lines: ['Mening 1 …', 'Mening 2 …'] },  // roterar proportionellt mot klippets längd
+    { kind: 'title', text: 'Trafikregler', src: 's2-rubrik.mp3', image: 's2-bild.png' },
+    { kind: 'body',  src: 's2-brod.mp3', lines: ['…'] },
     …
+    { kind: 'bridge', text: 'För att undvika …', src: 'mellan.mp3', gapAfter: 0 }  // crossfadar till reveal
   ],
   reveal: { revealAfterSequence: true, image: '…', points: [ … ] }
 }
 ```
-- `kind: 'title'` → titel-caption (Playfair + korall). `kind: 'body'` → bröd-caption;
-  flera `lines` byts av i takt med klippets uppspelningstid.
+- `kind: 'title'` → byter media (egen `image`, annars videon) och visar rubriken
+  (Playfair + korall-streck). `kind: 'body'` → brödtext; flera `lines` byts av i takt
+  med klippets uppspelningstid.
+- `kind: 'bridge'` → visar sin text och crossfadar bort narrations-scenen samtidigt som
+  det interaktiva `reveal`-avsnittet fälls in (`mountReveal`).
 - `gapAfter` = paus (sek) efter klippet. Default 1.3 s efter rubrik, 0.7 s annars –
   **den längre pausen efter rubriken gör segmenten tydliga**.
-- Autoplay-block hanteras med engångsknapp (`.video-play-gate`).
+- Media-box är 16:9 med `object-fit: cover`; bilder med annan ratio beskärs mjukt.
+  På smala skärmar (<680px) staplas kolumnerna. Autoplay-block hanteras med
+  engångsknapp (`.video-play-gate`).
 - Vid återbesök spelas **inte** hela uppläsningen om; det interaktiva avsnittet visas
   direkt och `Fortsätt` låses upp.
 

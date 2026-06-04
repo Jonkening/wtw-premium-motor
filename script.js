@@ -637,41 +637,78 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   const hasReveal = !!step.reveal;
   const revealAfter = hasReveal && step.reveal.revealAfterSequence !== false;
 
-  // ── Scen: loopande bakgrundsvideo + textremsa ──
+  // ── Bildspels-scen: media (video/bild) till vänster, rubrik + text till höger ──
   const stage = document.createElement('div');
-  stage.className = 'video-stage';
+  stage.className = 'seq-stage';
   container.appendChild(stage);
 
+  const media = document.createElement('div');
+  media.className = 'seq-media';
+  stage.appendChild(media);
+
+  // Video används för segment utan egen bild (t.ex. Avsnitt 1)
   let videoEl = null;
   if (step.videoSrc) {
     videoEl = document.createElement('video');
-    videoEl.className = 'video-bg';
+    videoEl.className = 'seq-video';
     videoEl.src = step.videoSrc;
     videoEl.muted = true;
     videoEl.loop = true;
     videoEl.playsInline = true;
     videoEl.preload = 'metadata';
     videoEl.setAttribute('aria-hidden', 'true');
-    stage.appendChild(videoEl);
+    media.appendChild(videoEl);
+  }
+  // Bild byts ut per segment
+  const imgEl = document.createElement('img');
+  imgEl.className = 'seq-img';
+  imgEl.alt = '';
+  imgEl.setAttribute('aria-hidden', 'true');
+  imgEl.hidden = true;
+  media.appendChild(imgEl);
+
+  // Textkolumn: rubrik + brödtext
+  const textCol = document.createElement('div');
+  textCol.className = 'seq-text';
+  textCol.innerHTML = `<div class="seq-title"></div><div class="seq-body"></div>`;
+  stage.appendChild(textCol);
+  const titleEl = textCol.querySelector('.seq-title');
+  const bodyEl  = textCol.querySelector('.seq-body');
+
+  function fadeSwap(el, text) {
+    el.textContent = text || '';
+    el.classList.remove('fade-in');
+    void el.offsetWidth;              // starta om animationen
+    el.classList.add('fade-in');
+  }
+  function setTitle(text) {
+    titleEl.style.display = text ? '' : 'none';
+    if (text) fadeSwap(titleEl, text);
+  }
+  function setBody(text) { fadeSwap(bodyEl, text || ''); }
+
+  // Byt media (bild eller video) – sker vid segmentstart (rubrik-klippet)
+  function setMedia(clip) {
+    if (clip && clip.image) {
+      if (videoEl) { try { videoEl.pause(); } catch (_) {} videoEl.hidden = true; }
+      const newSrc = base + clip.image;
+      if (imgEl.getAttribute('src') !== newSrc) {
+        imgEl.classList.remove('fade-in');
+        imgEl.src = newSrc;
+        imgEl.hidden = false;
+        void imgEl.offsetWidth;
+        imgEl.classList.add('fade-in');
+      } else {
+        imgEl.hidden = false;
+      }
+    } else if (videoEl) {
+      imgEl.hidden = true;
+      videoEl.hidden = false;
+      videoEl.play().catch(() => {});
+    }
   }
 
-  const captionEl = document.createElement('div');
-  captionEl.className = 'video-caption-overlay';
-  captionEl.innerHTML = `<div class="caption-text"></div>`;
-  stage.appendChild(captionEl);
-  const captionText = captionEl.querySelector('.caption-text');
-
-  function setCaption(text, isTitle) {
-    if (!text) { captionEl.classList.remove('visible'); return; }
-    captionText.textContent = text;
-    captionText.classList.toggle('caption-title', !!isTitle);
-    captionEl.classList.add('visible');
-    captionText.classList.remove('fade-in');
-    void captionText.offsetWidth;     // starta om animationen
-    captionText.classList.add('fade-in');
-  }
-
-  // ── Plats för det interaktiva avsnittet under videon ──
+  // ── Interaktivt distraktionsavsnitt (ersätter scenen vid bridge-klippet) ──
   let revealMount = null;
   if (hasReveal) {
     revealMount = document.createElement('div');
@@ -679,20 +716,19 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     container.appendChild(revealMount);
   }
   function mountReveal() {
-    if (!revealMount) return;
-    if (revealMount.dataset.mounted) return;
+    if (!revealMount || revealMount.dataset.mounted) return;
     revealMount.dataset.mounted = '1';
-    // 1. Ta bort display:none (pending) och bygg innehållet
     revealMount.classList.remove('pending');
     renderRevealScene(step.reveal, revealMount, mIdx, sIdx, alreadyDone, base);
-    // 2. Tvåstegs-animation: aktivera transition på nästa frames så att
-    //    webbläsaren hinner mäta elementets höjd innan animationen startar.
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
+    // Crossfada bort narrations-scenen så att vi inte får dubbel bild
+    stage.classList.add('seq-stage-hiding');
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
         revealMount.classList.add('animating');
         revealMount.classList.add('show');
       });
     });
+    setTimeout(function () { stage.style.display = 'none'; }, 800);
   }
 
   // ── Ljudklipp i sekvens ──
@@ -720,15 +756,16 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     if (i >= seq.length) { onSequenceEnd(); return; }
     const c = seq[i];
     if (c.kind === 'title') {
-      setCaption(c.text, true);
+      setMedia(c);            // byt bild/video vid segmentstart
+      setTitle(c.text);
+      setBody('');
     } else if (c.kind === 'bridge') {
-      // Bridge: visar sin text OCH fäller in reveal-blocket DIREKT när klippet startar
-      setCaption(c.text || '', false);
+      setBody(c.text || '');
       if (revealAfter) mountReveal();
     } else {
       const first = (c.lines && c.lines[0]) || c.text || '';
       lineIdx = 0;
-      setCaption(first, false);
+      setBody(first);
     }
     audioEl.src = base + c.src;
     audioEl.play().catch(showGate);
@@ -743,7 +780,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     const frac = audioEl.currentTime / d;
     let idx = 0;
     for (let i = 0; i < c._fracs.length; i++) { if (c._fracs[i] <= frac) idx = i; else break; }
-    if (idx !== lineIdx) { lineIdx = idx; setCaption(c.lines[idx], false); }
+    if (idx !== lineIdx) { lineIdx = idx; setBody(c.lines[idx]); }
   });
 
   audioEl.addEventListener('ended', () => {
@@ -755,11 +792,9 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   });
 
   function onSequenceEnd() {
-    // Sista textraden står kvar. Fäll in det interaktiva avsnittet, annars
-    // lås upp Fortsätt direkt och pulsa knappen.
     if (videoEl) { try { videoEl.pause(); } catch (_) {} }
     if (revealAfter) {
-      mountReveal();
+      mountReveal();          // (oftast redan monterad via bridge-klippet)
     } else if (!hasReveal) {
       if (!alreadyDone) markDone(mIdx, sIdx);
       enableContinue();
@@ -777,38 +812,39 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     gate.innerHTML = '<span class="vpg-icon">▶</span><span class="vpg-label">Spela avsnittet</span>';
     gate.addEventListener('click', () => {
       gate.remove();
-      if (videoEl) videoEl.play().catch(() => {});
+      if (videoEl && !videoEl.hidden) videoEl.play().catch(() => {});
       audioEl.play().catch(() => {});
     });
-    stage.appendChild(gate);
+    media.appendChild(gate);
   }
 
   if (videoEl) {
-    audioEl.addEventListener('play',  () => videoEl.play().catch(() => {}));
+    audioEl.addEventListener('play', () => { if (!videoEl.hidden) videoEl.play().catch(() => {}); });
   }
 
   if (alreadyDone) {
     // Återbesök: tvinga inte fram hela uppläsningen igen. Visa det interaktiva
-    // avsnittet direkt (alla råd synliga) och lås upp Fortsätt.
-    if (videoEl) { videoEl.autoplay = true; videoEl.play().catch(() => {}); }
-    // Hitta bridge-textens rad att visa, annars sista body-rad
-    var lastCap = '';
-    for (var _i = seq.length - 1; _i >= 0; _i--) {
-      var _c = seq[_i];
-      if (_c.kind === 'bridge' || _c.kind === 'title') { lastCap = _c.text || ''; break; }
-      if (_c.lines && _c.lines.length) { lastCap = _c.lines[_c.lines.length - 1]; break; }
-      if (_c.text) { lastCap = _c.text; break; }
-    }
-    setCaption(lastCap, false);
-    if (hasReveal) {
-      // Direkt synlig, ingen animation vid återbesök
-      if (revealMount) {
-        revealMount.classList.remove('pending');
-        revealMount.classList.add('show');
-        renderRevealScene(step.reveal, revealMount, mIdx, sIdx, alreadyDone, base);
-        revealMount.dataset.mounted = '1';
+    // distraktionsavsnittet direkt (alla råd synliga) och lås upp Fortsätt.
+    if (hasReveal && revealMount) {
+      stage.style.display = 'none';
+      revealMount.classList.remove('pending');
+      revealMount.classList.add('show');
+      renderRevealScene(step.reveal, revealMount, mIdx, sIdx, alreadyDone, base);
+      revealMount.dataset.mounted = '1';
+    } else {
+      // Visa sista segmentets bild + text statiskt
+      let lastTitle = '', lastBody = '', lastImg = null;
+      for (let _i = seq.length - 1; _i >= 0; _i--) {
+        const _c = seq[_i];
+        if (!lastBody && _c.lines && _c.lines.length) lastBody = _c.lines[_c.lines.length - 1];
+        if (!lastBody && _c.text && _c.kind !== 'title') lastBody = _c.text;
+        if (!lastTitle && _c.kind === 'title') { lastTitle = _c.text || ''; if (_c.image) lastImg = _c; break; }
       }
-    } else { enableContinue(); }
+      setMedia(lastImg);
+      setTitle(lastTitle);
+      setBody(lastBody);
+      enableContinue();
+    }
   } else {
     playClip(0);
   }
