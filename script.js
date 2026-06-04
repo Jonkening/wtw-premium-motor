@@ -345,6 +345,9 @@ function renderCurrentStep() {
 
   const card = document.createElement('div');
   card.className = 'step-card';
+  // Bildspels-steg (bild + text i två kolumner) får ett bredare kort så att
+  // längre brödtexter får plats utan att bli trånga.
+  if (step.type === 'video' && step.audioSequence) card.classList.add('step-card--wide');
 
   // Card header
   const header = document.createElement('div');

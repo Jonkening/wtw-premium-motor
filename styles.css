@@ -1539,6 +1539,8 @@ tr:last-child td { border-bottom: none; }
   overflow: hidden;
   animation: stepIn .3s ease;
 }
+/* Bredare kort för bildspels-steget (mer plats åt längre brödtexter) */
+.step-card--wide { max-width: 920px; }
 
 @keyframes stepIn {
   from { opacity: 0; transform: translateY(12px); }
