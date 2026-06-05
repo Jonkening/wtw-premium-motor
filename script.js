@@ -893,9 +893,15 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     } else if (c.kind === 'checklist') {
       // Interaktiv checklista: stanna sekvensen tills alla punkter bockats av,
       // fortsätt sedan med nästa klipp (uppföljningen).
-      if (c.heading) setTitle(c.heading);
+      // Rubrik visas redan av föregående title-klipp – visa INTE igen.
+      // Pausa videon så den inte distraherar under checklistan.
+      if (videoEl) { try { videoEl.pause(); } catch (_) {} }
       const next = i + 1;
-      renderChecklist(c, overlay ? belowEl : textCol, base, () => playClip(next), alreadyDone);
+      renderChecklist(c, overlay ? belowEl : textCol, base, () => {
+        // Återstarta videon när checklistan är klar och sekvensen fortsätter
+        if (videoEl) videoEl.play().catch(() => {});
+        playClip(next);
+      }, alreadyDone);
       return;
     } else if (c.kind === 'bridge') {
       if (c.text) setBody(c.text);
