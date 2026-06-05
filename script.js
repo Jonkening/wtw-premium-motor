@@ -639,6 +639,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   const seq  = step.audioSequence || [];
   const hasReveal = !!step.reveal;
   const revealAfter = hasReveal && step.reveal.revealAfterSequence !== false;
+  const hasChecklist = (step.audioSequence || []).some(c => c && c.kind === 'checklist');
   // Layout: 'split' (standard – media vänster, text höger) eller 'overlay'
   // (text ovanpå bilden under uppläsning, klick-text UNDER bilden).
   const overlay = step.layout === 'overlay';
@@ -889,6 +890,13 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       setMedia(c);            // byt bild/video vid segmentstart
       setTitle(c.text);
       if (!overlay) setBody('');   // overlay delar textremsa – rubriken får stå kvar
+    } else if (c.kind === 'checklist') {
+      // Interaktiv checklista: stanna sekvensen tills alla punkter bockats av,
+      // fortsätt sedan med nästa klipp (uppföljningen).
+      if (c.heading) setTitle(c.heading);
+      const next = i + 1;
+      renderChecklist(c, overlay ? belowEl : textCol, base, () => playClip(next), alreadyDone);
+      return;
     } else if (c.kind === 'bridge') {
       if (c.text) setBody(c.text);
       if (revealAfter) activateReveal(true);
@@ -917,6 +925,8 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
 
   audioEl.addEventListener('ended', () => {
     const c = seq[clipIdx];
+    // Interaktiva/gate:ade klipp avancerar via sin egen logik – inte via ljudslut
+    if (c && (c.kind === 'checklist' || c.kind === 'bridge')) return;
     // Längre paus efter en rubrik gör segmenten tydliga
     const dflt = (c && c.kind === 'title') ? 1.3 : 0.7;
     const gap  = (c && typeof c.gapAfter === 'number') ? c.gapAfter : dflt;
@@ -974,7 +984,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       pulseContinueBtn();
     }
   }
-  if (!alreadyDone && hasReveal) {     // skip behövs bara på gate:ade reveal-steg
+  if (!alreadyDone && (hasReveal || hasChecklist)) {   // skip bara på gate:ade steg
     const skipBtn = document.createElement('button');
     skipBtn.type = 'button';
     skipBtn.className = 'seq-skip';
@@ -1009,6 +1019,9 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       setMedia(lastImg);
       setTitle(lastTitle);
       setBody(lastBody);
+      // Återbesök med checklista: visa den avbockad
+      const clClip = seq.find(c => c && c.kind === 'checklist');
+      if (clClip) renderChecklist(clClip, overlay ? belowEl : (textCol || media), base, null, true);
       enableContinue();
     }
   } else {
@@ -1337,9 +1350,93 @@ function buildRevealCard(point, i, playFn) {
   return card;
 }
 
+// ─── Interaktiv checklista (klicka för att fälla ut + bocka av) ─────────
+// Annan mekanik än reveal-scenens siffror-på-bild. Används mitt i en
+// audioSequence (kind:'checklist'); onAllDone körs när alla punkter bockats av.
+function renderChecklist(clip, hostEl, base, onAllDone, alreadyDone) {
+  base = base || '';
+  const items = clip.items || [];
+  const total = items.length;
+  const doneSet = new Set();
+  let clAudio = null;
+
+  hostEl.classList.add('reveal-host');
+  hostEl.innerHTML = '';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'seq-checklist';
+  if (!alreadyDone) {
+    const hint = document.createElement('div');
+    hint.className = 'cl-hint';
+    hint.innerHTML = '<span class="reveal-hint-icon">👆</span><span>Klicka på varje punkt för att läsa, lyssna och bocka av den.</span>';
+    wrap.appendChild(hint);
+  }
+  hostEl.appendChild(wrap);
+
+  function playAudio(src) {
+    if (!src) return;
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
+    if (!clAudio) clAudio = new Audio();
+    try { clAudio.pause(); } catch (_) {}
+    clAudio.src = base + src;
+    clAudio.play().catch(() => {});
+  }
+
+  const rows = [];
+  items.forEach((it, i) => {
+    const row = document.createElement('div');
+    row.className = 'cl-item';
+    row.innerHTML = `
+      <button type="button" class="cl-head" aria-expanded="false">
+        <span class="cl-num">${i + 1}</span>
+        <span class="cl-title">${it.title || ('Punkt ' + (i + 1))}</span>
+        <span class="cl-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="cl-detail"><p>${it.text || ''}</p></div>`;
+    const head = row.querySelector('.cl-head');
+    head.addEventListener('click', () => {
+      const wasOpen = row.classList.contains('open');
+      rows.forEach(r => { if (r !== row) { r.classList.remove('open'); r.querySelector('.cl-head').setAttribute('aria-expanded', 'false'); } });
+      if (wasOpen) {
+        row.classList.remove('open');
+        head.setAttribute('aria-expanded', 'false');
+      } else {
+        row.classList.add('open');
+        head.setAttribute('aria-expanded', 'true');
+        playAudio(it.audio);
+      }
+      if (!doneSet.has(i)) {
+        doneSet.add(i);
+        row.classList.add('done');
+        row.querySelector('.cl-toggle').textContent = '✓';
+        if (doneSet.size === total) {
+          wrap.classList.add('all-done');
+          const hint = wrap.querySelector('.cl-hint');
+          if (hint) hint.remove();
+          if (!alreadyDone && typeof onAllDone === 'function') setTimeout(onAllDone, 1000);
+        }
+      }
+    });
+    wrap.appendChild(row);
+    rows[i] = row;
+  });
+
+  // Vid återbesök: visa alla som avbockade direkt (utan ljud)
+  if (alreadyDone) {
+    rows.forEach((r, i) => {
+      doneSet.add(i);
+      r.classList.add('done');
+      r.querySelector('.cl-toggle').textContent = '✓';
+    });
+    wrap.classList.add('all-done');
+  }
+}
+
 // Sant om ett steg innehåller ett interaktivt reveal-block (för gating).
 function stepHasReveal(step) {
-  return !!step.reveal || (step.manus || []).some(it => it && it.reveal);
+  return !!step.reveal
+    || (step.manus || []).some(it => it && it.reveal)
+    || (step.audioSequence || []).some(c => c && c.kind === 'checklist');
 }
 
 // ─── True / False step ────────────────────────────────────────

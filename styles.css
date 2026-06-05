@@ -1715,6 +1715,50 @@ tr:last-child td { border-bottom: none; }
 .seq-below { width: 100%; }
 .seq-below.reveal-host { display: flex; flex-direction: column; gap: 10px; }
 .seq-below .reveal-active { width: 100%; }
+
+/* Interaktiv checklista (kind:'checklist') */
+.seq-checklist { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.cl-hint {
+  display: flex; align-items: center; gap: 8px;
+  background: #F3EEFA; color: var(--wtw-purple-dark, #4a2473);
+  border-radius: 999px; padding: 7px 14px;
+  font-size: 13.5px; font-weight: 600; align-self: flex-start;
+  margin-bottom: 2px;
+}
+.cl-item {
+  border: 1px solid var(--wtw-border);
+  border-radius: var(--radius);
+  background: #fff;
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s;
+}
+.cl-item.open { box-shadow: var(--shadow-md); border-color: #d9c9ee; }
+.cl-item.done { border-color: var(--wtw-success); }
+.cl-head {
+  width: 100%;
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 16px;
+  background: none; border: none; cursor: pointer;
+  text-align: left; font: inherit;
+}
+.cl-num {
+  flex-shrink: 0; width: 30px; height: 30px;
+  border-radius: 50%; background: var(--wtw-purple); color: #fff;
+  font-weight: 800; font-size: 14px; display: grid; place-items: center;
+  transition: background .2s;
+}
+.cl-item.done .cl-num { background: var(--wtw-success); }
+.cl-title { flex: 1; font-weight: 600; color: var(--wtw-navy); font-size: 15.5px; }
+.cl-toggle {
+  flex-shrink: 0; width: 26px; height: 26px;
+  border-radius: 50%; border: 1.5px solid var(--wtw-border);
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 15px; color: var(--wtw-purple);
+}
+.cl-item.done .cl-toggle { background: var(--wtw-success); border-color: var(--wtw-success); color: #fff; }
+.cl-detail { display: none; padding: 0 16px 15px 58px; }
+.cl-item.open .cl-detail { display: block; animation: fadeUp .25s ease; }
+.cl-detail p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--wtw-text); }
 .seq-media {
   position: relative;
   flex: 1 1 56%;
