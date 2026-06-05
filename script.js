@@ -1420,14 +1420,18 @@ function renderChecklist(clip, hostEl, base, onAllDone, alreadyDone) {
           const hint = wrap.querySelector('.cl-hint');
           if (hint) hint.remove();
           if (!alreadyDone && typeof onAllDone === 'function') {
-            // Vänta tills sista punktens ljud talat klart (oavsett vilken punkt
-            // man klickar sist – alla har olika längd). Kort paus (0.6s) efter.
-            const afterAudio = () => setTimeout(onAllDone, 600);
+            // Vänta tills sista punktens ljud talat klart. fired-guard
+            // säkerställer att onAllDone bara körs EN gång oavsett vad.
+            let fired = false;
+            const afterAudio = () => {
+              if (fired) return;
+              fired = true;
+              setTimeout(onAllDone, 600);
+            };
             if (clAudio && !clAudio.paused && !clAudio.ended) {
               clAudio.addEventListener('ended', afterAudio, { once: true });
               clAudio.addEventListener('error', afterAudio, { once: true });
-              // Säkerhetsnät ifall ljudet hänger sig
-              setTimeout(afterAudio, 20000);
+              setTimeout(afterAudio, 20000);   // säkerhetsnät (guard förhindrar dubbelkörning)
             } else {
               afterAudio();
             }
