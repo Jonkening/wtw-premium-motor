@@ -270,19 +270,31 @@ const COURSE = [
       {
         type: 'video',
         heading: 'Vid olycka',
-        videoSrc: 'assets/olycka.mp4',
-        suggestion: 'Varningstriangel uppsatt på väg, förare som hjälper till vid haveri',
-        manus: [
-          'Att veta hur man agerar i en nödsituation kan vara avgörande för att minska skador och till och med rädda liv. Vid allvarliga skador ring alltid 112. Om du är involverad i en trafikolycka är det viktigt att kunna påvisa vad som hände, detta ökar din möjlighet till rätt skadeersättning och gör att skaderegleringen går snabbare.',
-          { h: 'Att tänka på vid skada' },
-          { list: [
-            'Dokumentera olyckan genom att ta bilder på skadorna och olycksplatsen ur olika vinklar. Notera tid, datum, plats och andra relevanta detaljer.',
-            'Skriv upp registreringsnummer på eventuella fordon som är involverade och ta foto på motpartens körkort.',
-            'Samla vittnesmål: Om det finns vittnen till olyckan, be om deras kontaktuppgifter.',
-            'Anmäl skadan till ditt försäkringsbolag så snart som möjligt.'
+        layout: 'overlay',                 // video i bakgrunden, text ovanpå
+        videoSrc: 'assets/vidolycka/video.mp4',
+        audioBase: 'assets/vidolycka/',
+        audioSequence: [
+          { kind: 'title', text: 'Vid olycka', src: 'rubrik.mp3', gapAfter: 1.3 },
+          { kind: 'body', src: 'brod.mp3', gapAfter: 1.2, lines: [
+            'Att veta hur man agerar i en nödsituation kan vara avgörande för att minska skador och till och med rädda liv. Vid allvarliga skador – ring alltid 112.',
+            'Om du är involverad i en trafikolycka är det viktigt att kunna påvisa vad som hände. Det ökar din möjlighet till rätt skadeersättning och gör att skaderegleringen går snabbare.'
           ] },
-          { h: 'Uppföljning efter skada' },
-          'För att dra lärdom av skador som inträffat och för att minska risken att ytterligare skador sker är det viktigt med uppföljning. Ett företag som har koll på och följer upp sina skador kan informera sina anställda i förebyggande syfte och på så sätt öka medvetenheten om risker i trafiken hos samtliga förare.'
+
+          { kind: 'title', text: 'Att tänka på vid skada', src: 'rubrik-tanka.mp3', gapAfter: 1.3 },
+          { kind: 'body', src: 'o1.mp3', gapAfter: 0.6,
+            text: '1. Dokumentera olyckan genom att ta bilder på skadorna och olycksplatsen ur olika vinklar. Notera tid, datum, plats och andra relevanta detaljer.' },
+          { kind: 'body', src: 'o2.mp3', gapAfter: 0.6,
+            text: '2. Skriv upp registreringsnummer på eventuella fordon som är involverade och ta foto på motpartens körkort.' },
+          { kind: 'body', src: 'o3.mp3', gapAfter: 0.6,
+            text: '3. Samla vittnesmål – om det finns vittnen till olyckan, be om deras kontaktuppgifter.' },
+          { kind: 'body', src: 'o4.mp3', gapAfter: 1.2,
+            text: '4. Anmäl skadan till ditt försäkringsbolag så snart som möjligt.' },
+
+          { kind: 'title', text: 'Uppföljning efter skada', src: 'rubrik-uppf.mp3', gapAfter: 1.3 },
+          { kind: 'body', src: 'brod-uppf.mp3', gapAfter: 0.3, lines: [
+            'För att dra lärdom av skador som inträffat och minska risken för ytterligare skador är det viktigt med uppföljning.',
+            'Ett företag som följer upp sina skador kan informera sina anställda i förebyggande syfte och öka medvetenheten om risker i trafiken hos samtliga förare.'
+          ] }
         ]
       },
       {

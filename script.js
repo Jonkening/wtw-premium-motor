@@ -974,7 +974,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       pulseContinueBtn();
     }
   }
-  if (!alreadyDone) {
+  if (!alreadyDone && hasReveal) {     // skip behövs bara på gate:ade reveal-steg
     const skipBtn = document.createElement('button');
     skipBtn.type = 'button';
     skipBtn.className = 'seq-skip';
