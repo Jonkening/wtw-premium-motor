@@ -364,16 +364,18 @@ const COURSE = [
               text: 'Använda helljus när det är möjligt på natten för att se och bli sedd av vilda djur i god tid.' }
           ] },
 
-          // ── Session 2: Om du ser ett djur på vägen ──
+          // ── Session 2: Om du ser ett djur på vägen (klickbara siffror PÅ videon) ──
           { kind: 'title', text: 'Om du ser ett djur på vägen', src: 'rubrik2.mp3', gapAfter: 0.7 },
-          { kind: 'checklist', items: [
-            { title: 'Bromsa kontrollerat', audio: 'b1.mp3',
-              text: 'Bromsa kontrollerat och försök att undvika plötsliga undanmanövrar som kan leda till att du förlorar kontrollen över fordonet.' },
-            { title: 'Tuta om det är säkert', audio: 'b2.mp3',
-              text: 'Tuta om det är säkert att göra så för att skrämma bort djuret från vägen.' },
-            { title: 'Räkna med flockdjur', audio: 'b3.mp3',
-              text: 'Tänk på att många djur är flockdjur – fler än ett djur kan dyka upp.' }
-          ] },
+          { kind: 'hotspots', heading: 'Om du ser ett djur på vägen', image: 'djur.png',
+            hint: 'Klicka på siffran i bilden – nästa visas när du klickat på den föregående.',
+            points: [
+              { x: 45, y: 52, title: 'Bromsa kontrollerat', audio: 'b1.mp3',
+                text: 'Bromsa kontrollerat och försök att undvika plötsliga undanmanövrar som kan leda till att du förlorar kontrollen över fordonet.' },
+              { x: 24, y: 84, title: 'Tuta om det är säkert', audio: 'b2.mp3',
+                text: 'Tuta om det är säkert att göra så för att skrämma bort djuret från vägen.' },
+              { x: 81, y: 42, title: 'Räkna med flockdjur', audio: 'b3.mp3',
+                text: 'Tänk på att många djur är flockdjur – fler än ett djur kan dyka upp.' }
+            ] },
 
           // ── Session 3: Efter en viltolycka ──
           { kind: 'title', text: 'Efter en viltolycka', src: 'rubrik3.mp3', gapAfter: 0.7 },

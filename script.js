@@ -639,7 +639,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   const seq  = step.audioSequence || [];
   const hasReveal = !!step.reveal;
   const revealAfter = hasReveal && step.reveal.revealAfterSequence !== false;
-  const hasChecklist = (step.audioSequence || []).some(c => c && c.kind === 'checklist');
+  const hasChecklist = (step.audioSequence || []).some(c => c && (c.kind === 'checklist' || c.kind === 'hotspots'));
   // Layout: 'split' (standard – media vänster, text höger) eller 'overlay'
   // (text ovanpå bilden under uppläsning, klick-text UNDER bilden).
   const overlay = step.layout === 'overlay';
@@ -903,6 +903,50 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
         if (videoEl) videoEl.play().catch(() => {});
         playClip(next);
       }, alreadyDone);
+      return;
+    } else if (c.kind === 'hotspots') {
+      // Sekventiella klickpunkter PÅ en stillbild från videon (som modul 2/3).
+      // Bilden (c.image) visas i stället för den löpande videon så siffrorna
+      // ligger garanterat rätt mot motivet. Centrerad text döljs, rubrik högst upp.
+      if (c.image) {
+        // Visa stillbilden synkront (robust mot att animationsklockan står stilla)
+        const back = (frontLayer === layerA) ? layerB : layerA;
+        back.src = base + c.image;
+        frontLayer = back;
+        [layerA, layerB].forEach(im => {
+          im.classList.remove('seq-img-anim', 'seq-img-show');
+          im.style.opacity = (im === back) ? '1' : '0';
+        });
+        if (videoEl) { try { videoEl.pause(); } catch (_) {} videoEl.hidden = true; }
+      } else if (videoEl) { try { videoEl.pause(); } catch (_) {} }
+      if (overlay && capOverlay) { capOverlay.classList.remove('visible'); capOverlay.style.display = 'none'; }
+      if (overlay && c.heading) setTopHeading(c.heading);
+      media.classList.add('reveal-scene-img');
+      const next = i + 1;
+      const host = overlay ? belowEl : textCol;
+      host.classList.add('reveal-host');
+      host.innerHTML = '';
+      const bar = document.createElement('div');
+      bar.className = 'reveal-bar reveal-bar-inplace';
+      const panel = document.createElement('div');
+      host.appendChild(bar);
+      host.appendChild(panel);
+      const resume = () => {
+        // Städa bort hotspots/overlay och återuppta sekvensen
+        media.querySelectorAll('.reveal-hotspot, .reveal-progress').forEach(el => el.remove());
+        media.classList.remove('reveal-scene-img');
+        // Nollställ bildlagrens inline-opacity så de inte täcker videon
+        [layerA, layerB].forEach(im => { im.style.opacity = ''; });
+        if (videoEl) videoEl.hidden = false;
+        if (overlay && capOverlay) capOverlay.style.display = '';
+        if (overlay) setTopHeading('');
+        playClip(next);   // nästa title-klipp byter media tillbaka till videon
+      };
+      buildReveal({ points: c.points, hint: c.hint }, {
+        sceneEl: media, panelEl: panel, barEl: bar, doneMount: host,
+        base, sequential: true, animateHotspots: true,
+        onAllRevealed: resume
+      });
       return;
     } else if (c.kind === 'bridge') {
       if (c.text) setBody(c.text);
@@ -1229,9 +1273,23 @@ function buildReveal(data, o) {
       updateProg();
     }
     hotspots.forEach((h, j) => h && h.classList.toggle('active', j === i));
+    // Sekventiellt läge: visa nästa siffra först när den aktuella klickats
+    if (firstTime && o.sequential && hotspots[i + 1]) hotspots[i + 1].style.display = '';
     showInPanel(i);
     if (fromClick && speakOn) playPoint(points[i]);
     if (firstTime && revealedCount === total) {
+      // Mitt-i-sekvensen (t.ex. session 2): vänta in sista punktens ljud och
+      // återuppta sedan sekvensen – ingen gating/markDone här.
+      if (typeof o.onAllRevealed === 'function') {
+        let fired = false;
+        const go = () => { if (fired) return; fired = true; setTimeout(o.onAllRevealed, 600); };
+        if (pointAudio && !pointAudio.paused && !pointAudio.ended) {
+          pointAudio.addEventListener('ended', go, { once: true });
+          pointAudio.addEventListener('error', go, { once: true });
+          setTimeout(go, 20000);
+        } else { go(); }
+        return;
+      }
       if (!o.suppressDoneMsg && o.doneMount && !o.doneMount.contains(doneMsg)) o.doneMount.appendChild(doneMsg);
       if (!o.alreadyDone) markDone(o.mIdx, o.sIdx);
       // Lås upp + pulsa Fortsätt – men först när avslutningen lästs upp
@@ -1297,6 +1355,11 @@ function buildReveal(data, o) {
     sceneEl.appendChild(hs);
     hotspots[i] = hs;
   });
+
+  // Sekventiellt: bara första siffran syns; nästa avslöjas när man klickat
+  if (o.sequential && !o.alreadyDone && !o.revealAll) {
+    hotspots.forEach((h, j) => { if (h && j > 0) h.style.display = 'none'; });
+  }
 
   // Återbesök ELLER "hoppa över": markera alla råd direkt (utan uppläsning).
   // revealAll kör completion-blocket (markDone, Fortsätt, onComplete) på sista punkten.
@@ -1459,7 +1522,7 @@ function renderChecklist(clip, hostEl, base, onAllDone, alreadyDone) {
 function stepHasReveal(step) {
   return !!step.reveal
     || (step.manus || []).some(it => it && it.reveal)
-    || (step.audioSequence || []).some(c => c && c.kind === 'checklist');
+    || (step.audioSequence || []).some(c => c && (c.kind === 'checklist' || c.kind === 'hotspots'));
 }
 
 // ─── True / False step ────────────────────────────────────────
