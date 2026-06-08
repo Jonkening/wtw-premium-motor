@@ -346,26 +346,44 @@ const COURSE = [
       {
         type: 'video',
         heading: 'Viltolyckor',
-        videoSrc: 'assets/vilt.mp4',
-        suggestion: 'Skymningslandskap med vilt invid vägen, varningsskylt för älg',
-        manus: [
-          'Viltolyckor utgör en betydande risk för trafiksäkerheten, särskilt i områden där djur ofta korsar vägar. Därför är det viktigt att:',
-          { list: [
-            'Vara uppmärksam på varningsskyltar som indikerar områden där vilda djur ofta passerar, längs med skogskanter, åkrar, sjöar samt där viltstängsel börjar eller slutar.',
-            'Sänka hastigheten i markerade riskområden, särskilt under skymning och gryning. Det är då djur är mest aktiva.',
-            'Använda helljus när det är möjligt på natten för att se och bli sedd av vilda djur i god tid.'
+        layout: 'overlay',                 // video i bakgrunden, text ovanpå
+        videoSrc: 'assets/viltolyckor/video.mp4',
+        audioBase: 'assets/viltolyckor/',
+        audioSequence: [
+          // ── Session 1: intro + checklista ──
+          { kind: 'title', text: 'Viltolyckor', src: 'rubrik.mp3', gapAfter: 1.2 },
+          { kind: 'body', src: 'brod.mp3', gapAfter: 0.7, lines: [
+            'Viltolyckor utgör en betydande risk för trafiksäkerheten, särskilt i områden där djur ofta korsar vägar. Därför är det viktigt att:'
           ] },
-          { h: 'Om du ser ett djur på vägen' },
-          { list: [
-            'Bromsa kontrollerat och försök att undvika plötsliga undanmanövrar som kan leda till att du förlorar kontrollen över fordonet.',
-            'Tuta om det är säkert att göra så för att skrämma bort djuret från vägen.',
-            'Tänk på att många djur är flockdjur – fler än ett djur kan dyka upp.'
+          { kind: 'checklist', items: [
+            { title: 'Var uppmärksam på varningsskyltar', audio: 'a1.mp3',
+              text: 'Vara uppmärksam på varningsskyltar som indikerar områden där vilda djur ofta passerar, längs med skogskanter, åkrar, sjöar samt där viltstängsel börjar eller slutar.' },
+            { title: 'Sänk hastigheten i riskområden', audio: 'a2.mp3',
+              text: 'Sänka hastigheten i markerade riskområden, särskilt under skymning och gryning. Det är då djur är mest aktiva.' },
+            { title: 'Använd helljus', audio: 'a3.mp3',
+              text: 'Använda helljus när det är möjligt på natten för att se och bli sedd av vilda djur i god tid.' }
           ] },
-          { h: 'Efter en viltolycka' },
-          { list: [
-            'Stanna säkert och markera olycksplatsen, gärna med en viltolycksremsa. Sätt ut varningstriangel.',
-            'Kontakta polisen för att rapportera olyckan. Detta är ofta ett lagkrav och hjälper till att kartlägga viltolycksstatistik.',
-            'Fotografera olycksplatsen om det är möjligt för att underlätta skadeanmälan till ditt försäkringsbolag.'
+
+          // ── Session 2: Om du ser ett djur på vägen ──
+          { kind: 'title', text: 'Om du ser ett djur på vägen', src: 'rubrik2.mp3', gapAfter: 0.7 },
+          { kind: 'checklist', items: [
+            { title: 'Bromsa kontrollerat', audio: 'b1.mp3',
+              text: 'Bromsa kontrollerat och försök att undvika plötsliga undanmanövrar som kan leda till att du förlorar kontrollen över fordonet.' },
+            { title: 'Tuta om det är säkert', audio: 'b2.mp3',
+              text: 'Tuta om det är säkert att göra så för att skrämma bort djuret från vägen.' },
+            { title: 'Räkna med flockdjur', audio: 'b3.mp3',
+              text: 'Tänk på att många djur är flockdjur – fler än ett djur kan dyka upp.' }
+          ] },
+
+          // ── Session 3: Efter en viltolycka ──
+          { kind: 'title', text: 'Efter en viltolycka', src: 'rubrik3.mp3', gapAfter: 0.7 },
+          { kind: 'checklist', items: [
+            { title: 'Stanna och markera platsen', audio: 'c1.mp3',
+              text: 'Stanna säkert och markera olycksplatsen, gärna med en viltolycksremsa. Sätt ut varningstriangel.' },
+            { title: 'Kontakta polisen', audio: 'c2.mp3',
+              text: 'Kontakta polisen för att rapportera olyckan. Detta är ofta ett lagkrav och hjälper till att kartlägga viltolycksstatistik.' },
+            { title: 'Fotografera platsen', audio: 'c3.mp3',
+              text: 'Fotografera olycksplatsen om det är möjligt för att underlätta skadeanmälan till ditt försäkringsbolag.' }
           ] }
         ]
       },

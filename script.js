@@ -890,6 +890,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       setMedia(c);            // byt bild/video vid segmentstart
       setTitle(c.text);
       if (!overlay) setBody('');   // overlay delar textremsa – rubriken får stå kvar
+      if (overlay && belowEl) belowEl.innerHTML = '';   // rensa ev. föregående checklista
     } else if (c.kind === 'checklist') {
       // Interaktiv checklista: stanna sekvensen tills alla punkter bockats av,
       // fortsätt sedan med nästa klipp (uppföljningen).
