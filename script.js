@@ -935,12 +935,17 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
         // Städa bort hotspots/overlay och återuppta sekvensen
         media.querySelectorAll('.reveal-hotspot, .reveal-progress').forEach(el => el.remove());
         media.classList.remove('reveal-scene-img');
-        // Nollställ bildlagrens inline-opacity så de inte täcker videon
-        [layerA, layerB].forEach(im => { im.style.opacity = ''; });
-        if (videoEl) videoEl.hidden = false;
+        if (videoEl) {
+          // Video bakom: nollställ bildlager och visa videon igen
+          [layerA, layerB].forEach(im => { im.style.opacity = ''; });
+          videoEl.hidden = false;
+        } else {
+          // Ingen video (bild som bakgrund): behåll bilden synlig
+          [layerA, layerB].forEach(im => { im.style.opacity = (im === frontLayer) ? '1' : '0'; });
+        }
         if (overlay && capOverlay) capOverlay.style.display = '';
         if (overlay) setTopHeading('');
-        playClip(next);   // nästa title-klipp byter media tillbaka till videon
+        playClip(next);
       };
       buildReveal({ points: c.points, hint: c.hint }, {
         sceneEl: media, panelEl: panel, barEl: bar, doneMount: host,

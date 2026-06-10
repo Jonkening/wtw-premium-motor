@@ -434,22 +434,39 @@ const COURSE = [
       {
         type: 'video',
         heading: 'Glasskador',
-        videoSrc: 'assets/glas.mp4',
-        suggestion: 'Närbild på stenspricka i vindruta, reparationsverktyg',
-        manus: [
-          'Stenskott på vindrutan är den vanligaste orsaken till skador på ett fordon. Ett stenskott kan snabbt utvecklas till en större spricka i glaset som kräver byte av hela vindrutan om det inte åtgärdas i tid.',
-          'Vid låga utomhustemperaturer ökar risken för en större spricka i vindrutan efter ett stenskott då varm luft inifrån fordonet möter kall luft utifrån vilket får spänningen i rutan att öka.',
-          { h: 'Förebyggande åtgärder' },
-          { list: [
-            'Håll avstånd till framförvarande fordon, särskilt lastbilar och fordon på grusvägar, för att minska risken för stenskott.',
-            'Sänk hastigheten på grusvägar eller vägar med löst underlag.',
-            'Utrusta fordonet med stenskottsplåster som skyddar mot att smuts och fukt tränger in i glaset och minskar risken att ett stenskott övergår till en spricka.'
+        layout: 'overlay',                 // stillbild som bakgrund, text ovanpå
+        audioBase: 'assets/glasvru/',
+        audioSequence: [
+          { kind: 'title', text: 'Glasskador', src: 'rubrik.mp3', image: 'bild.png', gapAfter: 1.2 },
+          { kind: 'body', src: 'brod.mp3', gapAfter: 1.0, lines: [
+            'Stenskott på vindrutan är den vanligaste orsaken till skador på ett fordon. Ett stenskott kan snabbt utvecklas till en större spricka i glaset som kräver byte av hela vindrutan om det inte åtgärdas i tid.'
           ] },
-          { h: 'Vid stenskott' },
-          { list: [
-            'Kontrollera skadan. Ett litet stenskott kan ofta lagas, men större sprickor kan kräva ett vindrutebyte.',
-            'Applicera stenskottsplåster.',
-            'Reparera stenskottet snarast hos en glasverkstad för att förhindra en större spricka i glaset som ej går att reparera. Att laga ett stenskott sparar både tid och pengar samt innebär en mindre belastning på miljön.'
+          { kind: 'body', src: 'brod2.mp3', gapAfter: 1.0, lines: [
+            'Vid låga utomhustemperaturer ökar risken för en större spricka i vindrutan efter ett stenskott. Detta då varm luft inifrån fordonet möter kall luft utifrån, detta får spänningen i rutan att öka.'
+          ] },
+
+          // ── Session 1: Förebyggande åtgärder (klickbara siffror PÅ bilden) ──
+          { kind: 'title', text: 'Förebyggande åtgärder', src: 'rubrik-foreb.mp3', gapAfter: 0.7 },
+          { kind: 'hotspots', heading: 'Förebyggande åtgärder', image: 'bild.png',
+            hint: 'Klicka på siffran i bilden – nästa visas när du klickat på den föregående.',
+            points: [
+              { x: 62, y: 51, title: 'Håll avstånd', audio: 'f1.mp3',
+                text: 'Håll avstånd till framförvarande fordon, särskilt lastbilar och fordon på grusvägar, för att minska risken för stenskott.' },
+              { x: 36, y: 85, title: 'Sänk hastigheten', audio: 'f2.mp3',
+                text: 'Sänk hastigheten på grusvägar eller vägar med löst underlag.' },
+              { x: 27, y: 22, title: 'Stenskottsplåster', audio: 'f3.mp3',
+                text: 'Utrusta fordonet med stenskottsplåster som skyddar mot att smuts och fukt tränger in i glaset och minskar risken att ett stenskott övergår till en spricka.' }
+            ] },
+
+          // ── Session 2: Vid stenskott (checklista) ──
+          { kind: 'title', text: 'Vid stenskott', src: 'rubrik-sten.mp3', gapAfter: 0.7 },
+          { kind: 'checklist', items: [
+            { title: 'Kontrollera skadan', audio: 's1.mp3',
+              text: 'Kontrollera skadan. Ett litet stenskott kan ofta lagas, men större sprickor kan kräva ett vindrutebyte.' },
+            { title: 'Applicera stenskottsplåster', audio: 's2.mp3',
+              text: 'Applicera stenskottsplåster.' },
+            { title: 'Reparera snarast', audio: 's3.mp3',
+              text: 'Reparera stenskottet snarast hos en glasverkstad för att förhindra en större spricka i glaset som ej går att reparera. Att laga ett stenskott sparar både tid och pengar samt innebär en mindre belastning på miljön.' }
           ] }
         ]
       },
@@ -508,7 +525,7 @@ const COURSE = [
             'Se till att fordonets stöldskydd är aktiverat.',
             'Använd rattkrycka.',
             'Parkera fordonet om möjligt i garage eller på en väl upplyst plats, gärna med god insyn då detta minskar risken för inbrott eller stöld.',
-            'Stöldmärk fordonet och fordonsutrustning med till exempel DNA-märkning.',
+            'Stöldmärk fordonet och fordonsutrustningen.',
             'Installera en spårsändare.',
             'Förvara keylessnyckel i ett signalskyddande fodral eller plåtlåda som stör ut signaler utifrån för att undvika så kallade reläattacker.',
             'Kontrollera alltid att fordonet faktiskt är låst när du parkerat.'
