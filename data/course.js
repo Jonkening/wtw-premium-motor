@@ -515,20 +515,38 @@ const COURSE = [
       {
         type: 'video',
         heading: 'Stöldskador',
-        suggestion: 'Bil med larm, lås och säkerhetsdekal – trygg parkeringsbild',
-        manus: [
-          'Den vanligaste typen av stöldskada är att något stjäls ur eller från ett fordon. Fordonsdelar som ratt, airbag, navigationssystem och strålkastare är oftast attraktiva. Dessvärre är det väldigt få stölder och försök till stölder som klaras upp och därför är det av extra vikt att kunna motverka dessa i förebyggande syfte.',
-          { h: 'Tips och råd för att förebygga och förhindra stöld av fordon och fordonsdelar' },
-          { list: [
-            'Lås alltid fordonet – tillfället gör tjuven.',
-            'Lämna aldrig stöldbegärlig utrustning i fordonet.',
-            'Se till att fordonets stöldskydd är aktiverat.',
-            'Använd rattkrycka.',
-            'Parkera fordonet om möjligt i garage eller på en väl upplyst plats, gärna med god insyn då detta minskar risken för inbrott eller stöld.',
-            'Stöldmärk fordonet och fordonsutrustningen.',
-            'Installera en spårsändare.',
-            'Förvara keylessnyckel i ett signalskyddande fodral eller plåtlåda som stör ut signaler utifrån för att undvika så kallade reläattacker.',
-            'Kontrollera alltid att fordonet faktiskt är låst när du parkerat.'
+        layout: 'overlay',                 // video i bakgrunden, text ovanpå
+        videoSrc: 'assets/stold/video.mp4',
+        videoLoop: false,                  // loopa inte – stanna på sista framen
+        audioBase: 'assets/stold/',
+        audioSequence: [
+          { kind: 'title', text: 'Stöldskador', src: 'rubrik.mp3', gapAfter: 1.2 },
+          { kind: 'body', src: 'brod.mp3', gapAfter: 1.0, lines: [
+            'Den vanligaste typen av stöldskada är att något stjäls ur eller från ett fordon. Fordonsdelar som ratt, airbag, navigationssystem och strålkastare är oftast attraktiva.',
+            'Dessvärre är det väldigt få stölder och försök till stölder som klaras upp och därför är det av extra vikt att kunna motverka dessa i förebyggande syfte.'
+          ] },
+
+          // ── Tips och råd (checklista, 9 punkter) ──
+          { kind: 'title', text: 'Tips och råd för att förebygga stöld', src: 'rubrik-tips.mp3', gapAfter: 0.7 },
+          { kind: 'checklist', items: [
+            { title: 'Lås alltid fordonet', audio: 't1.mp3',
+              text: 'Lås alltid fordonet – tillfället gör tjuven.' },
+            { title: 'Lämna inget stöldbegärligt', audio: 't2.mp3',
+              text: 'Lämna aldrig stöldbegärlig utrustning i fordonet.' },
+            { title: 'Aktivera stöldskyddet', audio: 't3.mp3',
+              text: 'Se till att fordonets stöldskydd är aktiverat.' },
+            { title: 'Använd rattkrycka', audio: 't4.mp3',
+              text: 'Använd rattkrycka.' },
+            { title: 'Parkera ljust eller i garage', audio: 't5.mp3',
+              text: 'Parkera fordonet om möjligt i garage eller på en väl upplyst plats, gärna med god insyn då detta minskar risken för inbrott eller stöld.' },
+            { title: 'Stöldmärk fordonet', audio: 't6.mp3',
+              text: 'Stöldmärk fordonet och fordonsutrustningen.' },
+            { title: 'Installera en spårsändare', audio: 't7.mp3',
+              text: 'Installera en spårsändare.' },
+            { title: 'Signalskydda keyless-nyckeln', audio: 't8.mp3',
+              text: 'Förvara keylessnyckel i ett signalskyddande fodral eller plåtlåda som stör ut signaler utifrån för att undvika så kallade reläattacker.' },
+            { title: 'Kontrollera att bilen är låst', audio: 't9.mp3',
+              text: 'Kontrollera alltid att fordonet faktiskt är låst när du parkerat.' }
           ] }
         ]
       },
@@ -572,18 +590,33 @@ const COURSE = [
       {
         type: 'video',
         heading: 'Vinterväglag',
-        suggestion: 'Bil på snöig väg, vinterljus, snöplog i bakgrunden',
-        manus: [
-          'Vinterperioden i Sverige är lång och väderförutsättningarna kan snabbt variera och medföra ökade risker i trafiken. Vid försämrat väglag krävs ännu större uppmärksamhet av dig som förare att anpassa ditt körsätt till rådande situation och hålla extra avstånd till framförvarande fordon. Undvik om möjligt att köra ditt fordon vid risk för svåra väderförhållanden, särskilt om vädervarningar har gått ut.',
-          { h: 'Tips för att vara förberedd för vintern' },
-          { list: [
-            'Var ute i god tid och skifta till vinterdäck.',
-            'Kontrollera mönsterdjup och lufttryck på samtliga däck.',
-            'Se till att vindrutetorkarna inte är utslitna.',
-            'Se till att fordonets batteri är i gott skick.',
-            'Fyll på med frostskyddad spolarvätska och kontrollera torkarblad.',
-            'Smörj fordonets lås och lister.',
-            'Utrusta gärna fordonet med: Isskrapa, snöborste, spade, startkablar, ficklampa, varma handskar och kläder, reflexväst, portabel mobilladdare, filt, vatten, nödproviant, första hjälpen-kit, värmeljus och tändstickor.'
+        layout: 'overlay',
+        videoSrc: 'assets/vinter/video.mp4',
+        audioBase: 'assets/vinter/',
+        audioSequence: [
+          { kind: 'title', text: 'Vinterväglag', src: 'rubrik.mp3', gapAfter: 1.2 },
+          { kind: 'body', src: 'brod.mp3', gapAfter: 1.0, lines: [
+            'Vinterperioden i Sverige är lång och väderförutsättningarna kan snabbt variera och medföra ökade risker i trafiken. Vid försämrat väglag krävs ännu större uppmärksamhet av dig som förare att anpassa ditt körsätt och hålla extra avstånd till framförvarande fordon.',
+            'Undvik om möjligt att köra ditt fordon vid risk för svåra väderförhållanden, särskilt om vädervarningar har gått ut.'
+          ] },
+
+          // ── Tips inför vintern (checklista, 7 punkter) ──
+          { kind: 'title', text: 'Tips för att vara förberedd för vintern', src: 'rubrik-tips.mp3', gapAfter: 0.7 },
+          { kind: 'checklist', items: [
+            { title: 'Skifta till vinterdäck', audio: 't1.mp3',
+              text: 'Var ute i god tid och skifta till vinterdäck.' },
+            { title: 'Kontrollera däcken', audio: 't2.mp3',
+              text: 'Kontrollera mönsterdjup och lufttryck på samtliga däck.' },
+            { title: 'Byt slitna torkare', audio: 't3.mp3',
+              text: 'Se till att vindrutetorkarna inte är utslitna.' },
+            { title: 'Kolla batteriet', audio: 't4.mp3',
+              text: 'Se till att fordonets batteri är i gott skick.' },
+            { title: 'Frostskyddad spolarvätska', audio: 't5.mp3',
+              text: 'Fyll på med frostskyddad spolarvätska och kontrollera torkarblad.' },
+            { title: 'Smörj lås och lister', audio: 't6.mp3',
+              text: 'Smörj fordonets lås och lister.' },
+            { title: 'Vinterutrustning i bilen', audio: 't7.mp3',
+              text: 'Utrusta gärna fordonet med: isskrapa, snöborste, spade, startkablar, ficklampa, varma handskar och kläder, reflexväst, portabel mobilladdare, filt, vatten, nödproviant, första hjälpen-kit, värmeljus och tändstickor.' }
           ] }
         ]
       },
@@ -627,13 +660,30 @@ const COURSE = [
       {
         type: 'video',
         heading: 'Sammanfattning',
-        suggestion: 'Öppen väg framåt i dagsljus – en känsla av ansvar och framtidstro',
-        manus: [
-          'Trafiksäkerhet är en ständigt pågående process som kräver kontinuerlig uppmärksamhet och förbättring. Tekniken utvecklas, nya trafikregler införs och kunskap hos allmänheten behöver löpande uppdateras.',
-          'Som förare har vi inte bara ansvar för vår egen säkerhet utan också för säkerheten hos andra trafikanter. Genom att tillämpa de principer och tekniker som presenterats i denna utbildning är du med och bidrar till en säkrare trafikmiljö.',
-          'Svenska riksdagen har beslutat att den så kallade Nollvisionen ska vara grunden för trafiksäkerhetsarbetet i Sverige. Detta innebär att på sikt ska ingen dödas eller skadas allvarligt inom vägtransportsystemet.',
-          'Insatser för att förbättra trafiksäkerheten och vägnätet görs kontinuerligt i samarbete mellan myndigheter, organisationer och företag. Men i slutändan så vilar ändå det enskilt största ansvaret på varje trafikant att individuellt bidra till förbättrad säkerhet.',
-          'Låt oss därför tillsammans arbeta för en framtid där säkerheten på vägarna är av prioritet för samtliga inblandade.'
+        layout: 'overlay',
+        videoSrc: 'assets/intro.mp4',      // öppen väg framåt – en hoppfull avslutning
+        audioBase: 'assets/summary/',
+        audioSequence: [
+          { kind: 'title', text: 'Sammanfattning', src: 'rubrik.mp3', gapAfter: 1.2 },
+          { kind: 'body', src: 's1.mp3', gapAfter: 0.8, lines: [
+            'Trafiksäkerhet är en ständigt pågående process som kräver kontinuerlig uppmärksamhet och förbättring.',
+            'Tekniken utvecklas, nya trafikregler införs och kunskap hos allmänheten behöver löpande uppdateras.'
+          ] },
+          { kind: 'body', src: 's2.mp3', gapAfter: 0.8, lines: [
+            'Som förare har vi inte bara ansvar för vår egen säkerhet utan också för säkerheten hos andra trafikanter.',
+            'Genom att tillämpa de principer och tekniker som presenterats i denna utbildning är du med och bidrar till en säkrare trafikmiljö.'
+          ] },
+          { kind: 'body', src: 's3.mp3', gapAfter: 0.8, lines: [
+            'Svenska riksdagen har beslutat att den så kallade Nollvisionen ska vara grunden för trafiksäkerhetsarbetet i Sverige.',
+            'Detta innebär att på sikt ska ingen dödas eller skadas allvarligt inom vägtransportsystemet.'
+          ] },
+          { kind: 'body', src: 's4.mp3', gapAfter: 0.8, lines: [
+            'Insatser för att förbättra trafiksäkerheten och vägnätet görs kontinuerligt i samarbete mellan myndigheter, organisationer och företag.',
+            'Men i slutändan vilar ändå det enskilt största ansvaret på varje trafikant att individuellt bidra till förbättrad säkerhet.'
+          ] },
+          { kind: 'body', src: 's5.mp3', gapAfter: 0.3, lines: [
+            'Låt oss därför tillsammans arbeta för en framtid där säkerheten på vägarna är av prioritet för samtliga inblandade.'
+          ] }
         ]
       },
       {

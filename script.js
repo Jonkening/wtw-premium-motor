@@ -676,17 +676,24 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
 
   // Video används för segment utan egen bild (t.ex. Avsnitt 1)
   let videoEl = null;
+  let videoEnded = false;     // true när en icke-loopande video nått sista framen
   if (step.videoSrc) {
     videoEl = document.createElement('video');
     videoEl.className = 'seq-video';
     videoEl.src = step.videoSrc;
     videoEl.muted = true;
-    videoEl.loop = true;
+    videoEl.loop = step.videoLoop !== false;   // sätt videoLoop:false för att stanna på sista framen
     videoEl.playsInline = true;
     videoEl.preload = 'metadata';
     videoEl.setAttribute('aria-hidden', 'true');
+    if (!videoEl.loop) {
+      // Stanna på sista framen och spela inte upp igen
+      videoEl.addEventListener('ended', () => { videoEnded = true; try { videoEl.pause(); } catch (_) {} });
+    }
     media.appendChild(videoEl);
   }
+  // Spela videon bara om den inte redan nått slutet (för videoLoop:false)
+  function playVideo() { if (videoEl && !videoEnded && !videoEl.hidden) videoEl.play().catch(() => {}); }
   // Två bildlager för äkta crossfade (inget glapp/svart mellan bilderna)
   function makeLayer() {
     const im = document.createElement('img');
@@ -780,7 +787,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       layerA.classList.remove('seq-img-show', 'seq-img-anim');
       layerB.classList.remove('seq-img-show', 'seq-img-anim');
       videoEl.hidden = false;
-      videoEl.play().catch(() => {});
+      playVideo();
     }
   }
 
@@ -900,7 +907,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       const next = i + 1;
       renderChecklist(c, overlay ? belowEl : textCol, base, () => {
         // Återstarta videon när checklistan är klar och sekvensen fortsätter
-        if (videoEl) videoEl.play().catch(() => {});
+        playVideo();
         playClip(next);
       }, alreadyDone);
       return;
@@ -1010,14 +1017,14 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     gate.innerHTML = '<span class="vpg-icon">▶</span><span class="vpg-label">Spela avsnittet</span>';
     gate.addEventListener('click', () => {
       gate.remove();
-      if (videoEl && !videoEl.hidden) videoEl.play().catch(() => {});
+      playVideo();
       audioEl.play().catch(() => {});
     });
     media.appendChild(gate);
   }
 
   if (videoEl) {
-    audioEl.addEventListener('play', () => { if (!videoEl.hidden) videoEl.play().catch(() => {}); });
+    audioEl.addEventListener('play', () => playVideo());
   }
 
   // ── "Hoppa över"-knapp: stoppa uppläsningen och gå direkt till slutläget ──
