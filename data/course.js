@@ -42,12 +42,6 @@ const COURSE = [
         ]
       },
       {
-        type: 'embed',
-        heading: 'Film',
-        embedSrc: 'https://player.vimeo.com/video/1033246250?h=8d9c267a17',
-        embedTitle: 'vimeo-player'
-      },
-      {
         type: 'truefalse',
         heading: 'Sant eller falskt?',
         statement: 'Att vara en säker förare handlar enbart om att följa trafikreglerna.',
@@ -803,6 +797,12 @@ const COURSE = [
             'Låt oss därför tillsammans arbeta för en framtid där säkerheten på vägarna är av prioritet för samtliga inblandade.'
           ] }
         ]
+      },
+      {
+        type: 'embed',
+        heading: 'Film',
+        embedSrc: 'https://player.vimeo.com/video/1033246250?h=8d9c267a17',
+        embedTitle: 'vimeo-player'
       },
       {
         type: 'quiz',
