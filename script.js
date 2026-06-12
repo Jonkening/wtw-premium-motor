@@ -394,6 +394,7 @@ function stepDefaultHeading(step) {
   if (step.type === 'order') return step.heading || 'Placera i rätt ordning';
   if (step.type === 'match') return step.heading || 'Para ihop';
   if (step.type === 'slider') return step.heading || 'Gissa värdet';
+  if (step.type === 'embed') return step.heading || 'Film';
   return '';
 }
 
@@ -407,7 +408,36 @@ function renderStepBody(step, container, mIdx, sIdx) {
     case 'order':    renderOrder(step, container, mIdx, sIdx); break;
     case 'match':    renderMatch(step, container, mIdx, sIdx); break;
     case 'slider':   renderSlider(step, container, mIdx, sIdx); break;
+    case 'embed':    renderEmbed(step, container, mIdx, sIdx); break;
   }
+}
+
+// ─── Inbäddad video (t.ex. Vimeo) ─────────────────────────────
+
+function renderEmbed(step, container, mIdx, sIdx) {
+  const fi = flatIdx(mIdx, sIdx);
+  const alreadyDone = STATE.done.includes(fi);
+
+  if (step.text) {
+    const p = document.createElement('p');
+    p.className = 'reading-p';
+    p.textContent = step.text;
+    container.appendChild(p);
+  }
+
+  const stage = document.createElement('div');
+  stage.className = 'video-embed-stage';
+  const iframe = document.createElement('iframe');
+  iframe.src = step.embedSrc;
+  iframe.title = step.embedTitle || 'Video';
+  iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+  iframe.allow = 'autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share';
+  iframe.allowFullscreen = true;
+  stage.appendChild(iframe);
+  container.appendChild(stage);
+
+  if (!alreadyDone) markDone(mIdx, sIdx);
+  enableContinue();
 }
 
 // ─── Video step ───────────────────────────────────────────────

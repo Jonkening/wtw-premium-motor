@@ -80,6 +80,12 @@ const COURSE = [
           { text: 'Att ge dig behörighet att köra fler fordonstyper', correct: false, fb: 'Nej. Utbildningen handlar om säkrare körbeteende, inte om körkortsbehörigheter.' },
           { text: 'Att enbart gå igenom gällande trafikregler', correct: false, fb: 'Nej. Den tar upp regler men handlar lika mycket om medvetenhet, framförhållning och ansvar.' }
         ]
+      },
+      {
+        type: 'embed',
+        heading: 'Film',
+        embedSrc: 'https://player.vimeo.com/video/1033246250?h=8d9c267a17',
+        embedTitle: 'vimeo-player'
       }
     ]
   },
