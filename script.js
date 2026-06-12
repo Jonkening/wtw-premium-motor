@@ -160,6 +160,7 @@ document.getElementById('btn-start-course').addEventListener('click', () => {
 });
 
 document.getElementById('btn-start-logout').addEventListener('click', () => {
+  stopAllAudio();
   STATE.user = null;
   saveState();
   lfCode.value = '';
@@ -207,6 +208,7 @@ document.getElementById('btn-wb-restart').addEventListener('click', () => {
 });
 
 document.getElementById('btn-wb-logout').addEventListener('click', () => {
+  stopAllAudio();
   STATE.user = null;
   saveState();
   lfCode.value = '';
@@ -244,6 +246,7 @@ function renderBrandLogo(target, company, size /* 'sm' | 'large' */) {
 
 document.getElementById('btn-logout').addEventListener('click', () => {
   if (!confirm('Logga ut? Dina framsteg sparas och du kan fortsätta senare.')) return;
+  stopAllAudio();
   STATE.user = null;
   saveState();
   showView('login');
@@ -323,24 +326,40 @@ function renderRoad() {
 let _captionTimer = null;
 let _seqTimer = null;
 let _seqAudio = null;
+// Fristående Audio-objekt (checklista, sifferpunkter, reveal) skapas med
+// `new Audio()` och hamnar inte i DOM:en – de måste spåras för att kunna
+// stoppas vid navigering/utloggning, annars fortsätter ljudet spela.
+let _extraAudios = [];
+function trackAudio(a) { if (a) _extraAudios.push(a); return a; }
 function stopCaptionTimer() {
   if (_captionTimer) { clearTimeout(_captionTimer); _captionTimer = null; }
   if (_seqTimer) { clearTimeout(_seqTimer); _seqTimer = null; }
   if (_seqAudio) { try { _seqAudio.pause(); } catch (_) {} _seqAudio = null; }
 }
 
+// Stoppa ALLT ljud direkt: sekvens-ljudet, fristående Audio-objekt, talsyntes
+// och eventuella audio/video-element i DOM:en. Anropas vid varje stegbyte
+// (fram/tillbaka) och vid utloggning.
+function stopAllAudio() {
+  stopCaptionTimer();
+  _extraAudios.forEach(a => { try { a.pause(); a.src = ''; } catch (_) {} });
+  _extraAudios = [];
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+  document.querySelectorAll('audio, video').forEach(el => {
+    try { el.pause(); } catch (_) {}
+  });
+}
+
 function renderCurrentStep() {
+  // Stoppa allt ljud/timers från föregående steg (även fristående Audio-objekt
+  // och talsyntes) så inget fortsätter spela när man går vidare eller tillbaka.
+  stopAllAudio();
+
   const { m, s } = STATE.pos;
   if (m >= COURSE.length) { renderCompletion(); return; }
   const mod  = COURSE[m];
   const step = mod.steps[s];
   const main = document.getElementById('main-content');
-
-  // Stop any media / caption timer still running from a previous step
-  stopCaptionTimer();
-  main.querySelectorAll('audio, video').forEach(el => {
-    try { el.pause(); el.currentTime = 0; } catch (_) {}
-  });
   main.innerHTML = '';
 
   const card = document.createElement('div');
@@ -823,7 +842,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     // Overlay: visa rubrik högst upp på bilden + spela ev. förtext-ljud
     if (overlay && r.leadText) setTopHeading(r.leadText);
     if (overlay && r.leadAudio && !revealAll && !alreadyDone) {
-      try { new Audio(base + r.leadAudio).play().catch(() => {}); } catch (_) {}
+      try { trackAudio(new Audio(base + r.leadAudio)).play().catch(() => {}); } catch (_) {}
     }
 
     // Var hamnar kontrollrad + klick-panel? Overlay → under bilden. Split → i kolumnen.
@@ -868,7 +887,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       }
       if (r.closingAudio) {
         try {
-          const ca = new Audio(base + r.closingAudio);
+          const ca = trackAudio(new Audio(base + r.closingAudio));
           ca.addEventListener('ended', () => { if (done) done(); }, { once: true });
           ca.play().catch(() => { if (done) done(); });
         } catch (_) { if (done) done(); }
@@ -1197,7 +1216,7 @@ function buildReveal(data, o) {
   function playPoint(point) {
     try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
     if (point.audio) {
-      if (!pointAudio) { pointAudio = new Audio(); }
+      if (!pointAudio) { pointAudio = trackAudio(new Audio()); }
       try { pointAudio.pause(); } catch (_) {}
       pointAudio.src = base + point.audio;
       pointAudio.play().catch(() => {});
@@ -1457,7 +1476,7 @@ function renderChecklist(clip, hostEl, base, onAllDone, alreadyDone) {
   function playAudio(src) {
     if (!src) return;
     try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
-    if (!clAudio) clAudio = new Audio();
+    if (!clAudio) clAudio = trackAudio(new Audio());
     try { clAudio.pause(); } catch (_) {}
     clAudio.src = base + src;
     clAudio.play().catch(() => {});
