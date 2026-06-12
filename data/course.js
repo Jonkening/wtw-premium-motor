@@ -342,6 +342,12 @@ const COURSE = [
         ]
       },
       {
+        type: 'embed',
+        heading: 'Film',
+        embedSrc: 'https://player.vimeo.com/video/1033245063?h=47e2ad1dea',
+        embedTitle: 'vimeo-player'
+      },
+      {
         type: 'scenario',
         heading: 'Scenario: Du är med om en olycka',
         intro: 'Du har varit inblandad i en trafikolycka. En person verkar allvarligt skadad.',
