@@ -842,6 +842,130 @@ a { color: var(--wtw-purple); }
   to { opacity: 1; transform: none; }
 }
 
+/* ----------- Order / Match / Slider (interaktiva frågetyper) ------------ */
+.order-slots {
+  list-style: none;
+  margin: 16px 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  counter-reset: orderslot;
+}
+.order-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1.5px dashed #CBD5E1;
+  background: #FAFAFC;
+  font-size: 14px;
+  color: var(--wtw-navy);
+}
+.order-slot::before {
+  counter-increment: orderslot;
+  content: counter(orderslot);
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  color: white;
+  background: var(--wtw-purple);
+}
+.order-slot.filled { border-style: solid; border-color: #D7DBE6; background: white; }
+.order-slot span { flex: 1; }
+.order-slot .order-empty { color: var(--wtw-grey, #9aa0ad); font-style: italic; }
+.order-slot.slot-correct { border-color: var(--wtw-success); background: #F0FAF6; }
+.order-slot.slot-correct::before { background: var(--wtw-success); }
+.order-slot.slot-wrong { border-color: var(--wtw-error); background: #FEF5F5; }
+.order-slot.slot-wrong::before { background: var(--wtw-error); }
+.order-remove {
+  flex-shrink: 0;
+  border: none;
+  background: #EEF0F4;
+  color: #6B7280;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+.order-remove:hover { background: #E0E3EA; }
+
+.order-bank, .match-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.order-chip {
+  padding: 9px 14px;
+  background: white;
+  border: 1.5px solid var(--wtw-purple);
+  color: var(--wtw-purple);
+  border-radius: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.order-chip:hover { background: var(--wtw-purple); color: white; }
+.order-chip:disabled { opacity: .5; cursor: default; }
+
+.match-grid { display: flex; flex-direction: column; gap: 10px; margin: 16px 0 14px; }
+.match-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+.match-left, .match-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  min-height: 48px;
+}
+.match-left {
+  background: #F4EBFB;
+  border: 1.5px solid #E4D4F3;
+  color: var(--wtw-navy);
+  font-weight: 600;
+  cursor: pointer;
+}
+.match-left.active { border-color: var(--wtw-purple); box-shadow: 0 0 0 2px rgba(88,44,131,.18); }
+.match-right {
+  border: 1.5px dashed #CBD5E1;
+  background: #FAFAFC;
+  color: var(--wtw-navy);
+  justify-content: space-between;
+}
+.match-right.empty { color: var(--wtw-grey, #9aa0ad); font-style: italic; }
+.match-right.filled { border-style: solid; border-color: #D7DBE6; background: white; font-style: normal; }
+.match-right.match-correct { border-color: var(--wtw-success); background: #F0FAF6; }
+.match-right.match-wrong { border-color: var(--wtw-error); background: #FEF5F5; flex-direction: column; align-items: flex-start; gap: 2px; }
+.match-fix { font-size: 12px; color: var(--wtw-success); font-weight: 700; }
+
+.slider-value {
+  text-align: center;
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--wtw-purple);
+  margin: 18px 0 10px;
+}
+.slider-value.val-correct { color: var(--wtw-success); }
+.slider-value.val-wrong { font-size: 16px; color: var(--wtw-navy); }
+.slider-input {
+  width: 100%;
+  margin: 6px 0 20px;
+  accent-color: var(--wtw-purple);
+}
+.slider-submit { display: block; margin: 0 auto; min-width: 160px; }
+
 /* ----------- Drag and drop ------------ */
 .dragdrop-wrap {
   display: grid;
@@ -1770,6 +1894,20 @@ tr:last-child td { border-bottom: none; }
   overflow: hidden;
   box-shadow: 0 8px 22px rgba(0,0,0,.18);
 }
+/* Ingen media (t.ex. Sammanfattning) – varumärkesgradient med subtil glöd */
+.seq-media.seq-media-textonly {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(209,36,184,.28) 0%, transparent 55%),
+    radial-gradient(100% 80% at 80% 100%, rgba(127,53,178,.45) 0%, transparent 60%),
+    linear-gradient(150deg, #2a0f4a 0%, var(--wtw-purple-dark, #34165c) 45%, #1a0b30 100%);
+}
+.seq-media.seq-media-textonly::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 55% at 50% 48%, rgba(255,255,255,.06) 0%, transparent 70%);
+  pointer-events: none;
+}
 .seq-video, .seq-img {
   position: absolute;
   inset: 0;
@@ -2323,9 +2461,15 @@ tr:last-child td { border-bottom: none; }
 }
 
 .pm-icon {
-  font-size: 22px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--wtw-magenta, #d124b8);
   flex-shrink: 0;
   width: 36px;
+  height: 36px;
+  line-height: 36px;
+  border-radius: 50%;
+  background: rgba(209,36,184,.12);
   text-align: center;
 }
 

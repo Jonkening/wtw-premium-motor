@@ -21,7 +21,6 @@ const COURSE = [
   {
     id: 'intro',
     title: 'Introduktion',
-    icon: '🎯',
     color: '#582C83',
     steps: [
       {
@@ -59,6 +58,28 @@ const COURSE = [
           { text: 'Att lita på att andra trafikanter tar ansvar för säkerheten', correct: false, fb: 'Nej. Utbildningen betonar att din egen insats har betydelse – var och en bidrar till en säkrare trafikmiljö.' },
           { text: 'Att enbart förlita sig på fordonets säkerhetssystem', correct: false, fb: 'Nej. Tekniken hjälper till, men medvetenhet och förmågan att förutse faror är avgörande.' }
         ]
+      },
+      {
+        type: 'match',
+        heading: 'Para ihop',
+        instruction: 'En säker förare gör tre saker. Para ihop varje förmåga med ett exempel.',
+        pairs: [
+          { left: 'Vara medveten om sin omgivning', right: 'Hålla koll på medtrafikanter, cyklister och döda vinkeln' },
+          { left: 'Förutse potentiella faror', right: 'Sänka farten inför en skymd korsning innan något händer' },
+          { left: 'Vidta åtgärder för att undvika faror', right: 'Bromsa i tid och hålla säkert avstånd' }
+        ],
+        successFb: 'Att vara säker handlar om mer än regler – det är medvetenhet, framförhållning och att agera i tid.'
+      },
+      {
+        type: 'quiz',
+        heading: 'Utbildningens syfte',
+        question: 'Vad är det uttalade syftet med den här utbildningen?',
+        options: [
+          { text: 'Att informera, utbilda och inspirera dig till att bli en bättre och säkrare förare', correct: true, fb: 'Rätt. Syftet är att informera, utbilda och inspirera dig till ett säkrare körbeteende – för din egen och andras säkerhet.' },
+          { text: 'Att lära dig köra så snabbt och bränslesnålt som möjligt', correct: false, fb: 'Nej. Syftet är att göra dig till en säkrare förare – inte att maximera fart.' },
+          { text: 'Att ge dig behörighet att köra fler fordonstyper', correct: false, fb: 'Nej. Utbildningen handlar om säkrare körbeteende, inte om körkortsbehörigheter.' },
+          { text: 'Att enbart gå igenom gällande trafikregler', correct: false, fb: 'Nej. Den tar upp regler men handlar lika mycket om medvetenhet, framförhållning och ansvar.' }
+        ]
       }
     ]
   },
@@ -69,20 +90,17 @@ const COURSE = [
   {
     id: 'grundlaggande',
     title: 'Grundläggande trafiksäkerhet',
-    icon: '🛣️',
     color: '#FF6A39',
     steps: [
       {
         type: 'video',
         heading: 'Grundläggande trafiksäkerhet',
-        videoSrc: 'assets/grundlaggande/video.mp4',
-        lockPlayback: true,
+        layout: 'overlay',                 // bild som bakgrund, text ovanpå – som övriga moduler
         audioBase: 'assets/grundlaggande/',
-        // Berättarröst i sekvens. Varje segment = en rubrik + en brödtext.
-        // gapAfter = paus (sek) efter klippet; längre paus efter rubrik gör
-        // segmenten tydliga. Brödtextens "lines" roterar i takt med ljudet.
+        // Varje avsnitt = rubrik + brödtext, med egen bild som crossfadar mjukt
+        // mellan avsnitten. Sista avsnittet (Distraktioner) är interaktivt.
         audioSequence: [
-          { kind: 'title', text: 'Grundläggande trafiksäkerhet', src: 's1-rubrik.mp3', gapAfter: 1.4 },
+          { kind: 'title', text: 'Grundläggande trafiksäkerhet', src: 's1-rubrik.mp3', image: 'intro.png', gapAfter: 1.4 },
           { kind: 'body', src: 's1-brod.mp3', gapAfter: 1.0, lines: [
             'Visste du att de allra flesta olyckorna i trafiken beror på mänskliga misstag? Det kan vara att du är ouppmärksam och backar på ett annat fordon eller föremål, kör in i fordonet framför eller inte har koll på döda vinkeln vid filbyte.',
             'Att förstå och praktisera grundläggande trafiksäkerhet är avgörande för att minimera risken för olyckor och skador på vägarna.'
@@ -115,29 +133,24 @@ const COURSE = [
             'Kontrollera även att lyktor och bromsar fungerar som de ska. Samt var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.'
           ] },
 
-          { kind: 'title', text: 'Distraktioner', src: 's6-rubrik.mp3', image: 'distraktion.png', gapAfter: 1.4 },
-          { kind: 'body', src: 's6-brod.mp3', gapAfter: 0.4, lines: [
+          // ── Distraktioner: interaktiva, sekventiella siffror på förarmiljö-bilden ──
+          { kind: 'title', text: 'Distraktioner', src: 's6-rubrik.mp3', image: 'distraktion.png', gapAfter: 1.0 },
+          { kind: 'body', src: 's6-brod.mp3', gapAfter: 0.5, lines: [
             'Distraktioner under körning är en vanlig orsak till att skador inträffar. Att använda mobiltelefon, knappa på infotainmentsystem eller äta mat gör att din uppmärksamhet på vägen och omgivningen försämras.'
           ] },
-          // 'bridge'-klipp: spelar mellansljudet och triggar bilden att fällas in SAMTIDIGT
-          { kind: 'bridge', text: 'För att undvika distraktioner bör du:', src: 'mellan.mp3', gapAfter: 0 }
-        ],
-        // Distraktionsbilden fälls in via bridge-klippet ovan (inte efter hela sekvensen).
-        reveal: {
-          revealAfterSequence: true,
-          image: 'assets/grundlaggande/distraktion.png',
-          hint: 'Klicka på de fyra siffrorna i förarmiljön för att avslöja varje råd – och lyssna.',
-          points: [
-            { x: 55, y: 57, icon: '🗺️', title: 'Förbered resan', audio: 'd1.mp3',
-              text: 'Förbereda din resa genom att ställa in GPS, välja musik eller podcast innan du börjar köra.' },
-            { x: 60, y: 86, icon: '📱', title: 'Telefonen', audio: 'd2.mp3',
-              text: 'Använda handsfree-utrustning eller fordonets uppkopplade lösning för telefonsamtal. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter från polisen. Allra helst ska du dock undvika helt att prata i telefon under färd då detta påverkar uppmärksamheten på trafiken.' },
-            { x: 72, y: 18, icon: '☕', title: 'Ta pauser', audio: 'd3.mp3',
-              text: 'Ta regelbundna pauser och sträck på dig vid längre körningar, speciellt om du börjar känna dig trött. Trötthet leder till sämre koncentration, reaktion samt beslutsförmåga och ökar därmed risken för olycka.' },
-            { x: 38, y: 26, icon: '👁️', title: 'Fokus på vägen', audio: 'd4.mp3',
-              text: 'Aldrig släppa fokus på trafiken.' }
-          ]
-        }
+          { kind: 'hotspots', heading: 'För att undvika distraktioner', image: 'distraktion.png',
+            hint: 'Klicka på siffran i bilden – nästa visas när du klickat på den föregående.',
+            points: [
+              { x: 55, y: 57, title: 'Förbered resan', audio: 'd1.mp3',
+                text: 'Förbereda din resa genom att ställa in GPS, välja musik eller podcast innan du börjar köra.' },
+              { x: 60, y: 86, title: 'Telefonen', audio: 'd2.mp3',
+                text: 'Använda handsfree-utrustning eller fordonets uppkopplade lösning för telefonsamtal. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter från polisen. Allra helst ska du dock undvika helt att prata i telefon under färd då detta påverkar uppmärksamheten på trafiken.' },
+              { x: 72, y: 18, title: 'Ta pauser', audio: 'd3.mp3',
+                text: 'Ta regelbundna pauser och sträck på dig vid längre körningar, speciellt om du börjar känna dig trött. Trötthet leder till sämre koncentration, reaktion samt beslutsförmåga och ökar därmed risken för olycka.' },
+              { x: 38, y: 26, title: 'Fokus på vägen', audio: 'd4.mp3',
+                text: 'Aldrig släppa fokus på trafiken.' }
+            ] }
+        ]
       },
       {
         type: 'truefalse',
@@ -190,7 +203,6 @@ const COURSE = [
   {
     id: 'eco-driving',
     title: 'Eco-driving',
-    icon: '🌿',
     color: '#14B881',
     steps: [
       {
@@ -217,15 +229,15 @@ const COURSE = [
           closingAudio: 'slut.mp3',
           closingDelay: 900,                               // paus EFTER att siffrans ljud talat klart
           points: [
-            { x: 19, y: 76, icon: '🚗', title: 'Mjuk körning', audio: 'e1.mp3',
+            { x: 19, y: 76, title: 'Mjuk körning', audio: 'e1.mp3',
               text: 'Mjuk acceleration och inbromsning.' },
-            { x: 31, y: 44, icon: '📏', title: 'Jämn hastighet', audio: 'e2.mp3',
+            { x: 31, y: 44, title: 'Jämn hastighet', audio: 'e2.mp3',
               text: 'Hålla jämn hastighet inom hastighetsbegränsningarna.' },
-            { x: 56, y: 80, icon: '🛞', title: 'Rätt lufttryck', audio: 'e3.mp3',
+            { x: 56, y: 80, title: 'Rätt lufttryck', audio: 'e3.mp3',
               text: 'Planera körning utifrån yttre omständigheter och ha rekommenderat lufttryck i däcken.' },
-            { x: 34, y: 37, icon: '📦', title: 'Undvik tung last', audio: 'e4.mp3',
+            { x: 34, y: 37, title: 'Undvik tung last', audio: 'e4.mp3',
               text: 'Undvika att köra runt med takbox eller tung last i onödan.' },
-            { x: 57, y: 50, icon: '🔧', title: 'Serva fordonet', audio: 'e5.mp3',
+            { x: 57, y: 50, title: 'Serva fordonet', audio: 'e5.mp3',
               text: 'Serva ditt fordon enligt instruktionsboken.' }
           ]
         }
@@ -243,8 +255,8 @@ const COURSE = [
           { id: 'ec6', label: 'Snabba ryck och hårda inbromsningar', correct: 'okar' }
         ],
         zones: [
-          { id: 'spar', label: '🌿 Klimatsmart körning' },
-          { id: 'okar', label: '🔥 Ökar förbrukningen' }
+          { id: 'spar', label: 'Klimatsmart körning' },
+          { id: 'okar', label: 'Ökar förbrukningen' }
         ],
         successFb: ' Mjuk, jämn och förutseende körning med rätt däcktryck och ett servat fordon förbrukar mindre – och kom ihåg att trafiksäkerheten alltid går före.'
       },
@@ -254,6 +266,29 @@ const COURSE = [
         statement: 'Om du måste välja är det viktigare att köra klimatsmart än att köra trafiksäkert.',
         correct: false,
         fb: 'Fel. Kom ihåg att trafiksäkerhet alltid prioriteras högre än att köra klimatsmart.'
+      },
+      {
+        type: 'quiz',
+        heading: 'Vad är eco-driving?',
+        question: 'Vad syftar eco-driving (klimatsmart körning) till?',
+        options: [
+          { text: 'Att köra lugnt och kontrollerat med god framförhållning så att fordonet förbrukar så lite bränsle eller el som möjligt', correct: true, fb: 'Rätt. Eco-driving handlar om att köra lugnt, kontrollerat och förutseende – det sänker förbrukningen och hänger ihop med ett säkert körsätt.' },
+          { text: 'Att alltid köra på lägsta möjliga växel', correct: false, fb: 'Nej. Det handlar om mjuk, jämn och förutseende körning – inte om en specifik växel.' },
+          { text: 'Att hålla högsta tillåtna hastighet för att bli klar snabbare', correct: false, fb: 'Nej. Jämn och lugn körning inom hastighetsgränsen förbrukar mindre – inte att ligga på maxgränsen.' },
+          { text: 'Att stänga av motorn i nedförsbackar', correct: false, fb: 'Nej. Eco-driving handlar om mjuk och förutseende körning, inte riskabla manövrar som att stänga av motorn.' }
+        ]
+      },
+      {
+        type: 'match',
+        heading: 'Para ihop',
+        instruction: 'Para ihop varje eco-driving-teknik med det den bidrar till.',
+        pairs: [
+          { left: 'Mjuk acceleration och inbromsning', right: 'Mindre energiåtgång och jämnare körning' },
+          { left: 'Rekommenderat lufttryck i däcken', right: 'Lägre rullmotstånd och bättre väghållning' },
+          { left: 'Undvika takbox och tung last i onödan', right: 'Mindre luftmotstånd och vikt att dra runt' },
+          { left: 'Serva fordonet enligt instruktionsboken', right: 'Motorn går effektivt och pålitligt' }
+        ],
+        successFb: 'Mjuk, jämn och förutseende körning med rätt däcktryck och ett servat fordon förbrukar mindre – och trafiksäkerheten går alltid först.'
       }
     ]
   },
@@ -264,7 +299,6 @@ const COURSE = [
   {
     id: 'vid-olycka',
     title: 'Vid olycka',
-    icon: '🚨',
     color: '#E90649',
     steps: [
       {
@@ -330,6 +364,18 @@ const COURSE = [
         statement: 'Du bör anmäla skadan till ditt försäkringsbolag så snart som möjligt.',
         correct: true,
         fb: 'Rätt. Anmäl skadan till ditt försäkringsbolag så snart som möjligt. Företag som följer upp sina skador kan dessutom arbeta förebyggande och öka medvetenheten hos sina förare.'
+      },
+      {
+        type: 'order',
+        heading: 'Placera i rätt ordning',
+        instruction: 'Du är med om en allvarlig olycka. Tryck på stegen i den ordning de bör göras.',
+        items: [
+          { label: 'Ring 112 vid allvarliga skador', order: 1 },
+          { label: 'Dokumentera olyckan med bilder och anteckna tid, datum och plats', order: 2 },
+          { label: 'Skriv upp registreringsnummer och ta foto på motpartens körkort', order: 3 },
+          { label: 'Anmäl skadan till ditt försäkringsbolag', order: 4 }
+        ],
+        successFb: 'Vid allvarliga skador larmar du alltid 112 först. Därefter handlar det om att kunna påvisa vad som hände – dokumentera, anteckna motpartens uppgifter och anmäl skadan.'
       }
     ]
   },
@@ -340,7 +386,6 @@ const COURSE = [
   {
     id: 'viltolyckor',
     title: 'Viltolyckor',
-    icon: '🦌',
     color: '#582C83',
     steps: [
       {
@@ -385,7 +430,7 @@ const COURSE = [
             { title: 'Kontakta polisen', audio: 'c2.mp3',
               text: 'Kontakta polisen för att rapportera olyckan. Detta är ofta ett lagkrav och hjälper till att kartlägga viltolycksstatistik.' },
             { title: 'Fotografera platsen', audio: 'c3.mp3',
-              text: 'Fotografera olycksplatsen om det är möjligt för att underlätta skadeanmälan till ditt försäkringsbolag.' }
+              text: 'Fotografera olycksplatsen om det är möjligt, detta för att underlätta skadeanmälan till ditt försäkringsbolag.' }
           ] }
         ]
       },
@@ -418,6 +463,18 @@ const COURSE = [
         statement: 'Ser du ett djur vid vägen kan du räkna med att det är ensamt.',
         correct: false,
         fb: 'Fel. Många djur är flockdjur – ser du ett djur kan fler dyka upp. Var fortsatt uppmärksam.'
+      },
+      {
+        type: 'order',
+        heading: 'Placera i rätt ordning',
+        instruction: 'Du har varit med om en viltolycka. Tryck på stegen i den ordning de bör göras.',
+        items: [
+          { label: 'Stanna säkert och markera olycksplatsen, sätt ut varningstriangel', order: 1 },
+          { label: 'Kontakta polisen för att rapportera olyckan', order: 2 },
+          { label: 'Fotografera olycksplatsen', order: 3 },
+          { label: 'Anmäl skadan till ditt försäkringsbolag', order: 4 }
+        ],
+        successFb: 'Stanna säkert och markera platsen, kontakta polisen (ofta ett lagkrav), fotografera och anmäl sedan skadan. Att rapportera hjälper också till att kartlägga viltolycksstatistik.'
       }
     ]
   },
@@ -428,7 +485,6 @@ const COURSE = [
   {
     id: 'glasskador',
     title: 'Glasskador',
-    icon: '🔍',
     color: '#1A6BAD',
     steps: [
       {
@@ -499,6 +555,18 @@ const COURSE = [
         statement: 'Ett litet stenskott bör repareras snarast, innan det hinner växa till en spricka som inte går att laga.',
         correct: true,
         fb: 'Rätt. Ett litet stenskott kan ofta lagas, men en större spricka kan kräva byte av hela vindrutan. Att laga i tid sparar tid, pengar och miljö.'
+      },
+      {
+        type: 'match',
+        heading: 'Para ihop',
+        instruction: 'Para ihop varje förebyggande åtgärd med varför den hjälper.',
+        pairs: [
+          { left: 'Håll avstånd till lastbilar och fordon på grusväg', right: 'Minskar risken att uppslungade stenar träffar rutan' },
+          { left: 'Sänk hastigheten på grusvägar och löst underlag', right: 'Mindre kraft i stenar som virvlar upp' },
+          { left: 'Utrusta fordonet med stenskottsplåster', right: 'Hindrar smuts och fukt och minskar risken att skottet spricker' },
+          { left: 'Reparera stenskottet snarast', right: 'Förhindrar att skadan växer till en spricka som inte går att laga' }
+        ],
+        successFb: 'Avstånd och lägre fart minskar risken för stenskott – och ett litet skott som lagas i tid sparar både rutan, pengar och miljö.'
       }
     ]
   },
@@ -509,7 +577,6 @@ const COURSE = [
   {
     id: 'stoldskador',
     title: 'Stöldskador',
-    icon: '🔐',
     color: '#1A1F36',
     steps: [
       {
@@ -563,8 +630,8 @@ const COURSE = [
           { id: 'st6', label: 'Lämna fordonet olåst en kort stund', correct: 'risk' }
         ],
         zones: [
-          { id: 'skydd', label: '🔒 Förebygger stöld' },
-          { id: 'risk', label: '⚠️ Ger inget skydd' }
+          { id: 'skydd', label: 'Förebygger stöld' },
+          { id: 'risk', label: 'Ger inget skydd' }
         ],
         successFb: ' Lås alltid, lämna inget stöldbegärligt framme, aktivera stöldskyddet, använd rattkrycka, parkera ljust, DNA-märk och installera spårsändare – och förvara keyless-nyckeln signalskyddat. Tillfället gör tjuven.'
       },
@@ -574,6 +641,29 @@ const COURSE = [
         statement: 'Att förvara keyless-nyckeln i ett signalskyddande fodral eller plåtlåda skyddar mot så kallade reläattacker.',
         correct: true,
         fb: 'Rätt. Ett signalskyddande fodral eller en plåtlåda stör ut signalen utifrån och försvårar reläattacker, där tjuvar fångar upp och förstärker nyckelns signal.'
+      },
+      {
+        type: 'quiz',
+        heading: 'Vanligaste stöldskadan',
+        question: 'Vilken är den vanligaste typen av stöldskada enligt utbildningen?',
+        options: [
+          { text: 'Att något stjäls ur eller från ett fordon, till exempel ratt, airbag, navigationssystem eller strålkastare', correct: true, fb: 'Rätt. Den vanligaste stöldskadan är att något stjäls ur eller från fordonet – attraktiva delar är bland annat ratt, airbag, navigationssystem och strålkastare.' },
+          { text: 'Att hela fordonet körs i diket', correct: false, fb: 'Nej. Det handlar om stöld – den vanligaste stöldskadan är att något stjäls ur eller från fordonet.' },
+          { text: 'Att lacken repas på parkeringen', correct: false, fb: 'Nej. Det är en skadegörelse, inte den vanligaste stöldskadan, som är att något stjäls ur eller från fordonet.' },
+          { text: 'Att vindrutan spricker av kyla', correct: false, fb: 'Nej, det är en glasskada. Den vanligaste stöldskadan är att något stjäls ur eller från fordonet.' }
+        ]
+      },
+      {
+        type: 'match',
+        heading: 'Para ihop',
+        instruction: 'Para ihop varje risk med den åtgärd som skyddar bäst mot den.',
+        pairs: [
+          { left: 'Reläattack mot keyless-nyckeln', right: 'Förvara nyckeln i ett signalskyddande fodral eller plåtlåda' },
+          { left: 'Inbrott på mörk, undanskymd parkering', right: 'Parkera i garage eller på en väl upplyst plats med god insyn' },
+          { left: 'Stöld av fordonsdelar och utrustning', right: 'Stöldmärk fordonet och installera en spårsändare' },
+          { left: 'Tjuven utnyttjar ett olåst fordon', right: 'Lås alltid och kontrollera att fordonet faktiskt är låst' }
+        ],
+        successFb: 'Tillfället gör tjuven. Signalskydda nyckeln, parkera ljust, stöldmärk och spåra dina delar – och kontrollera alltid att bilen verkligen är låst.'
       }
     ]
   },
@@ -584,7 +674,6 @@ const COURSE = [
   {
     id: 'vinter',
     title: 'Vinterväglag',
-    icon: '❄️',
     color: '#1A6BAD',
     steps: [
       {
@@ -633,8 +722,8 @@ const COURSE = [
           { id: 'vi6', label: 'Behålla utslitna vindrutetorkare', correct: 'fel' }
         ],
         zones: [
-          { id: 'ratt', label: '✅ Rätt vinterberedskap' },
-          { id: 'fel', label: '❌ Olämpligt' }
+          { id: 'ratt', label: 'Rätt vinterberedskap' },
+          { id: 'fel', label: 'Olämpligt' }
         ],
         successFb: ' Vinterberedskap handlar om att vara ute i god tid: vinterdäck, rätt mönsterdjup och lufttryck, fungerande torkare, gott batteri, frostskyddad spolarvätska och smorda lås. Undvik om möjligt att köra vid vädervarning.'
       },
@@ -644,6 +733,25 @@ const COURSE = [
         statement: 'Vid risk för svåra väderförhållanden, särskilt om vädervarningar gått ut, bör du om möjligt undvika att köra.',
         correct: true,
         fb: 'Rätt. Vid försämrat väglag krävs större uppmärksamhet och extra avstånd – och vid risk för svåra väderförhållanden, särskilt med utfärdade vädervarningar, bör du om möjligt undvika att köra.'
+      },
+      {
+        type: 'slider',
+        heading: 'Gissa värdet',
+        question: 'Dra reglaget till det minsta mönsterdjup som krävs på vinterdäck vid vinterväglag i Sverige.',
+        min: 1, max: 8, step: 1, unit: ' mm',
+        start: 1, answer: 3, tolerance: 0,
+        fb: 'Vid vinterväglag krävs minst 3 mm mönsterdjup på vinterdäcken i Sverige. Bra mönsterdjup ger väghållning och bromsförmåga – kontrollera även lufttrycket.'
+      },
+      {
+        type: 'quiz',
+        heading: 'Anpassa körningen',
+        question: 'Vad krävs av dig som förare när väglaget försämras på vintern?',
+        options: [
+          { text: 'Större uppmärksamhet, anpassat körsätt och extra avstånd till framförvarande fordon', correct: true, fb: 'Rätt. Vid försämrat väglag krävs ännu större uppmärksamhet, ett anpassat körsätt och extra avstånd till fordonet framför.' },
+          { text: 'Att hålla samma avstånd som på sommaren', correct: false, fb: 'Nej. På vinterväglag behöver du hålla extra avstånd – stoppsträckan blir längre.' },
+          { text: 'Att köra fortare för att snabbare ta dig från hala partier', correct: false, fb: 'Nej. Anpassa farten nedåt och håll större avstånd vid försämrat väglag.' },
+          { text: 'Att lita på att vinterdäcken sköter allt', correct: false, fb: 'Nej. Vinterdäck hjälper, men du måste ändå anpassa körsätt, fart och avstånd.' }
+        ]
       }
     ]
   },
@@ -654,14 +762,12 @@ const COURSE = [
   {
     id: 'sammanfattning',
     title: 'Sammanfattning',
-    icon: '🏁',
     color: '#582C83',
     steps: [
       {
         type: 'video',
         heading: 'Sammanfattning',
-        layout: 'overlay',
-        videoSrc: 'assets/intro.mp4',      // öppen väg framåt – en hoppfull avslutning
+        layout: 'overlay',                 // ingen video/bild – snygg gradient-bakgrund
         audioBase: 'assets/summary/',
         audioSequence: [
           { kind: 'title', text: 'Sammanfattning', src: 'rubrik.mp3', gapAfter: 1.2 },
@@ -703,6 +809,29 @@ const COURSE = [
         statement: 'Det enskilt största ansvaret för trafiksäkerheten vilar på myndigheterna, inte på den enskilda föraren.',
         correct: false,
         fb: 'Fel. Insatser görs i samarbete mellan myndigheter, organisationer och företag – men i slutändan vilar det enskilt största ansvaret på varje trafikant att individuellt bidra till förbättrad säkerhet.'
+      },
+      {
+        type: 'match',
+        heading: 'Para ihop',
+        instruction: 'Koppla ihop varje avsnitt i utbildningen med ett av dess viktigaste råd.',
+        pairs: [
+          { left: 'Grundläggande trafiksäkerhet', right: 'Håll säkerhetsavstånd och anpassa farten' },
+          { left: 'Eco-driving', right: 'Kör mjukt och förutseende – men säkerheten går först' },
+          { left: 'Viltolyckor', right: 'Bromsa kontrollerat och räkna med flockdjur' },
+          { left: 'Stöldskador', right: 'Lås alltid och lämna inget stöldbegärligt framme' }
+        ],
+        successFb: 'Varje avsnitt har sitt kärnbudskap – tillsammans gör de dig till en säkrare förare.'
+      },
+      {
+        type: 'quiz',
+        heading: 'Vem bär ansvaret?',
+        question: 'Var vilar i slutändan det enskilt största ansvaret för trafiksäkerheten?',
+        options: [
+          { text: 'På varje enskild trafikant som individuellt bidrar till förbättrad säkerhet', correct: true, fb: 'Rätt. Insatser görs i samarbete mellan myndigheter, organisationer och företag – men i slutändan vilar det största ansvaret på varje enskild trafikant.' },
+          { text: 'Enbart på myndigheterna och Trafikverket', correct: false, fb: 'Nej. Myndigheter bidrar, men det enskilt största ansvaret vilar på varje trafikant.' },
+          { text: 'På fordonstillverkarna och deras säkerhetssystem', correct: false, fb: 'Nej. Tekniken hjälper, men ansvaret ligger ytterst på varje förare.' },
+          { text: 'På försäkringsbolagen', correct: false, fb: 'Nej. Försäkringen träder in vid skada, men ansvaret för säkerheten vilar på varje trafikant.' }
+        ]
       }
     ]
   }

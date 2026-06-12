@@ -353,7 +353,7 @@ function renderCurrentStep() {
   const header = document.createElement('div');
   header.className = 'step-card-header';
   header.innerHTML = `
-    <div class="step-module-label">${mod.icon} Modul ${m + 1} – ${mod.title}</div>
+    <div class="step-module-label">Modul ${m + 1} – ${mod.title}</div>
     <h2>${step.heading || stepDefaultHeading(step)}</h2>
   `;
   card.appendChild(header);
@@ -372,6 +372,9 @@ function stepDefaultHeading(step) {
   if (step.type === 'quiz' || step.type === 'scenario') return 'Testfråga';
   if (step.type === 'truefalse') return 'Sant eller falskt?';
   if (step.type === 'dragdrop') return step.heading || 'Dra och släpp';
+  if (step.type === 'order') return step.heading || 'Placera i rätt ordning';
+  if (step.type === 'match') return step.heading || 'Para ihop';
+  if (step.type === 'slider') return step.heading || 'Gissa värdet';
   return '';
 }
 
@@ -382,6 +385,9 @@ function renderStepBody(step, container, mIdx, sIdx) {
     case 'quiz':
     case 'scenario': renderQuiz(step, container, mIdx, sIdx); break;
     case 'dragdrop': renderDragDrop(step, container, mIdx, sIdx); break;
+    case 'order':    renderOrder(step, container, mIdx, sIdx); break;
+    case 'match':    renderMatch(step, container, mIdx, sIdx); break;
+    case 'slider':   renderSlider(step, container, mIdx, sIdx); break;
   }
 }
 
@@ -651,6 +657,9 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
 
   const media = document.createElement('div');
   media.className = 'seq-media';
+  // Ingen media alls (varken video eller någon bild i sekvensen) → snygg gradient-bakgrund
+  const hasAnyImage = (step.audioSequence || []).some(c => c && c.image) || (step.reveal && step.reveal.image);
+  if (!step.videoSrc && !hasAnyImage) media.classList.add('seq-media-textonly');
   stage.appendChild(media);
 
   // Overlay-läge: textremsa ovanpå bilden under uppläsningen + rubrik högst upp
@@ -910,6 +919,11 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
         playVideo();
         playClip(next);
       }, alreadyDone);
+      if (alreadyDone) {
+        // Återbesök: checklistan visas avbockad – pausa kort och fortsätt sedan
+        // uppläsningen automatiskt (annars stannar replayen vid checklistan).
+        _seqTimer = setTimeout(() => { playVideo(); playClip(next); }, 1600);
+      }
       return;
     } else if (c.kind === 'hotspots') {
       // Sekventiella klickpunkter PÅ en stillbild från videon (som modul 2/3).
@@ -939,7 +953,14 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       host.appendChild(bar);
       host.appendChild(panel);
       const resume = () => {
-        // Städa bort hotspots/overlay och återuppta sekvensen
+        if (next >= seq.length) {
+          // Sista klippet i sekvensen – behåll siffrorna (slutläge) och lås upp Fortsätt
+          if (!alreadyDone) markDone(mIdx, sIdx);
+          enableContinue();
+          pulseContinueBtn();
+          return;
+        }
+        // Annars: städa bort hotspots/overlay och återuppta sekvensen
         media.querySelectorAll('.reveal-hotspot, .reveal-progress').forEach(el => el.remove());
         media.classList.remove('reveal-scene-img');
         if (videoEl) {
@@ -956,7 +977,10 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
       };
       buildReveal({ points: c.points, hint: c.hint }, {
         sceneEl: media, panelEl: panel, barEl: bar, doneMount: host,
-        base, sequential: true, animateHotspots: true,
+        base, sequential: true, animateHotspots: !alreadyDone,
+        // Återbesök: visa alla siffror direkt (avklarade) och låt onAllRevealed
+        // automatiskt återuppta sekvensen så replayen flödar vidare.
+        alreadyDone,
         onAllRevealed: resume
       });
       return;
@@ -1058,38 +1082,13 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   }
 
   if (alreadyDone) {
-    // Återbesök: tvinga inte fram hela uppläsningen igen. Visa det interaktiva
-    // distraktionsavsnittet direkt (alla råd synliga) och lås upp Fortsätt.
-    if (hasReveal) {
-      // Visa distraktionsbilden direkt (sista rubrik-klippet med egen bild)
-      let distClip = null;
-      for (let _i = seq.length - 1; _i >= 0; _i--) {
-        if (seq[_i].kind === 'title' && seq[_i].image) { distClip = seq[_i]; break; }
-      }
-      if (videoEl) { try { videoEl.pause(); } catch (_) {} videoEl.hidden = true; }
-      setMedia(distClip);
-      activateReveal(false);
-      enableContinue();
-    } else {
-      // Visa sista segmentets bild + text statiskt
-      let lastTitle = '', lastBody = '', lastImg = null;
-      for (let _i = seq.length - 1; _i >= 0; _i--) {
-        const _c = seq[_i];
-        if (!lastBody && _c.lines && _c.lines.length) lastBody = _c.lines[_c.lines.length - 1];
-        if (!lastBody && _c.text && _c.kind !== 'title') lastBody = _c.text;
-        if (!lastTitle && _c.kind === 'title') { lastTitle = _c.text || ''; if (_c.image) lastImg = _c; break; }
-      }
-      setMedia(lastImg);
-      setTitle(lastTitle);
-      setBody(lastBody);
-      // Återbesök med checklista: visa den avbockad
-      const clClip = seq.find(c => c && c.kind === 'checklist');
-      if (clClip) renderChecklist(clClip, overlay ? belowEl : (textCol || media), base, null, true);
-      enableContinue();
-    }
-  } else {
-    playClip(0);
+    // Återbesök: spela upp undervisningen (ljud + text) från början igen.
+    // Steget är redan klarmarkerat, så Fortsätt är upplåst hela tiden och
+    // interaktiva avsnitt (checklista/siffror/reveal) visas som avklarade och
+    // spelas automatiskt förbi så att berättarrösten kan flöda igenom.
+    enableContinue();
   }
+  playClip(0);
 }
 
 // ─── Interactive reveal scene (numbered clue hotspots) ─────────
@@ -1814,6 +1813,315 @@ function checkDDComplete(step, placed, fbEl, mIdx, sIdx) {
   enableContinue();
 }
 
+// ─── Order step (placera i rätt ordning) ──────────────────────
+
+function renderOrder(step, container, mIdx, sIdx) {
+  const fi = flatIdx(mIdx, sIdx);
+  const alreadyDone = STATE.done.includes(fi);
+
+  const instr = document.createElement('p');
+  instr.className = 'dd-instruction';
+  instr.textContent = step.instruction || 'Tryck på stegen i den ordning de bör utföras.';
+  container.appendChild(instr);
+
+  // Ordnad lista (numrerade platser) + bank med blandade brickor
+  const slots = document.createElement('ol');
+  slots.className = 'order-slots';
+
+  const bank = document.createElement('div');
+  bank.className = 'order-bank';
+
+  const fbEl = document.createElement('div');
+
+  const correctOrder = [...step.items].sort((a, b) => a.order - b.order);
+
+  function renderCorrect() {
+    slots.innerHTML = '';
+    correctOrder.forEach(item => {
+      const li = document.createElement('li');
+      li.className = 'order-slot filled';
+      li.innerHTML = `<span>${item.label}</span>`;
+      slots.appendChild(li);
+    });
+  }
+
+  if (alreadyDone) {
+    renderCorrect();
+    container.appendChild(slots);
+    container.appendChild(fbEl);
+    const prev = lastAttemptFor(fi);
+    if (prev) {
+      if (prev.correct) {
+        fbEl.className = 'step-feedback correct';
+        fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb || ''}`;
+      } else {
+        fbEl.className = 'step-feedback wrong';
+        fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Här ser du rätt ordning.`;
+      }
+    }
+    enableContinue();
+    return;
+  }
+
+  // Aktuell ordning av valda brickor (item-objekt)
+  const chosen = [];
+  const shuffled = [...step.items].sort(() => Math.random() - .5);
+
+  function paint() {
+    // Slots
+    slots.innerHTML = '';
+    step.items.forEach((_, i) => {
+      const li = document.createElement('li');
+      li.className = 'order-slot';
+      const item = chosen[i];
+      if (item) {
+        li.classList.add('filled');
+        li.innerHTML = `<span>${item.label}</span><button type="button" class="order-remove" aria-label="Ta bort">✕</button>`;
+        li.querySelector('.order-remove').addEventListener('click', () => {
+          const idx = chosen.indexOf(item);
+          if (idx > -1) chosen.splice(idx, 1);
+          paint();
+        });
+      } else {
+        li.innerHTML = `<span class="order-empty">Plats ${i + 1}</span>`;
+      }
+      slots.appendChild(li);
+    });
+    // Bank
+    bank.innerHTML = '';
+    shuffled.forEach(item => {
+      if (chosen.includes(item)) return;
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'order-chip';
+      chip.textContent = item.label;
+      chip.addEventListener('click', () => {
+        chosen.push(item);
+        paint();
+        if (chosen.length === step.items.length) evaluate();
+      });
+      bank.appendChild(chip);
+    });
+  }
+
+  function evaluate() {
+    const allCorrect = chosen.every((item, i) => item.order === i + 1);
+    recordAttempt(fi, allCorrect);
+    markDone(mIdx, sIdx);
+    bank.querySelectorAll('.order-chip').forEach(c => c.disabled = true);
+    slots.querySelectorAll('.order-remove').forEach(b => b.remove());
+    slots.querySelectorAll('.order-slot').forEach((li, i) => {
+      li.classList.add(chosen[i] && chosen[i].order === i + 1 ? 'slot-correct' : 'slot-wrong');
+    });
+    if (allCorrect) {
+      fbEl.className = 'step-feedback correct';
+      fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb || ''}`;
+    } else {
+      fbEl.className = 'step-feedback wrong';
+      const list = correctOrder.map((it, i) => `${i + 1}. ${it.label}`).join('<br>');
+      fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Rätt ordning är:<br>${list}`;
+    }
+    enableContinue();
+  }
+
+  container.appendChild(slots);
+  container.appendChild(bank);
+  container.appendChild(fbEl);
+  paint();
+}
+
+// ─── Match step (para ihop) ───────────────────────────────────
+
+function renderMatch(step, container, mIdx, sIdx) {
+  const fi = flatIdx(mIdx, sIdx);
+  const alreadyDone = STATE.done.includes(fi);
+
+  const instr = document.createElement('p');
+  instr.className = 'dd-instruction';
+  instr.textContent = step.instruction || 'Klicka på en ruta till vänster och para ihop den med rätt svar.';
+  container.appendChild(instr);
+
+  const grid = document.createElement('div');
+  grid.className = 'match-grid';
+
+  const bank = document.createElement('div');
+  bank.className = 'match-bank';
+
+  const fbEl = document.createElement('div');
+
+  const rights = step.pairs.map((p, i) => ({ id: i, text: p.right }));
+  const shuffledRights = [...rights].sort(() => Math.random() - .5);
+
+  if (alreadyDone) {
+    step.pairs.forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = 'match-row';
+      row.innerHTML = `<div class="match-left">${p.left}</div><div class="match-right filled match-correct">${p.right}</div>`;
+      grid.appendChild(row);
+    });
+    container.appendChild(grid);
+    container.appendChild(fbEl);
+    const prev = lastAttemptFor(fi);
+    if (prev) {
+      if (prev.correct) {
+        fbEl.className = 'step-feedback correct';
+        fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb || ''}`;
+      } else {
+        fbEl.className = 'step-feedback wrong';
+        fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Här ser du rätt sammankoppling.`;
+      }
+    }
+    enableContinue();
+    return;
+  }
+
+  let activeRow = null;          // index of selected left row
+  const assigned = {};           // leftIndex -> rightId
+
+  function paint() {
+    grid.innerHTML = '';
+    step.pairs.forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = 'match-row';
+      const left = document.createElement('div');
+      left.className = 'match-left' + (activeRow === i ? ' active' : '');
+      left.textContent = p.left;
+      left.addEventListener('click', () => {
+        activeRow = (activeRow === i) ? null : i;
+        paint();
+      });
+      const right = document.createElement('div');
+      right.className = 'match-right';
+      if (assigned[i] != null) {
+        const r = rights.find(x => x.id === assigned[i]);
+        right.classList.add('filled');
+        right.innerHTML = `<span>${r.text}</span><button type="button" class="order-remove" aria-label="Ta bort">✕</button>`;
+        right.querySelector('.order-remove').addEventListener('click', e => {
+          e.stopPropagation();
+          delete assigned[i];
+          paint();
+        });
+      } else {
+        right.classList.add('empty');
+        right.textContent = activeRow === i ? 'Välj svar nedan…' : '—';
+      }
+      row.append(left, right);
+      grid.appendChild(row);
+    });
+    // Bank
+    bank.innerHTML = '';
+    const used = new Set(Object.values(assigned));
+    shuffledRights.forEach(r => {
+      if (used.has(r.id)) return;
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'order-chip';
+      chip.textContent = r.text;
+      chip.addEventListener('click', () => {
+        if (activeRow == null) {
+          // välj första lediga raden automatiskt
+          const free = step.pairs.findIndex((_, i) => assigned[i] == null);
+          if (free === -1) return;
+          activeRow = free;
+        }
+        assigned[activeRow] = r.id;
+        activeRow = null;
+        paint();
+        if (Object.keys(assigned).length === step.pairs.length) evaluate();
+      });
+      bank.appendChild(chip);
+    });
+  }
+
+  function evaluate() {
+    const allCorrect = step.pairs.every((_, i) => assigned[i] === i);
+    recordAttempt(fi, allCorrect);
+    markDone(mIdx, sIdx);
+    grid.querySelectorAll('.order-remove').forEach(b => b.remove());
+    grid.querySelectorAll('.match-row').forEach((row, i) => {
+      const right = row.querySelector('.match-right');
+      right.classList.add(assigned[i] === i ? 'match-correct' : 'match-wrong');
+      if (assigned[i] !== i) {
+        const r = rights.find(x => x.id === assigned[i]);
+        right.innerHTML = `<span>${r ? r.text : ''}</span><span class="match-fix">→ ${step.pairs[i].right}</span>`;
+      }
+    });
+    grid.querySelectorAll('.match-left').forEach(l => l.style.cursor = 'default');
+    if (allCorrect) {
+      fbEl.className = 'step-feedback correct';
+      fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb || ''}`;
+    } else {
+      fbEl.className = 'step-feedback wrong';
+      fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Pilarna visar rätt sammankoppling. Du kan ändå gå vidare.`;
+    }
+    enableContinue();
+  }
+
+  container.appendChild(grid);
+  container.appendChild(bank);
+  container.appendChild(fbEl);
+  paint();
+}
+
+// ─── Slider step (gissa värdet) ───────────────────────────────
+
+function renderSlider(step, container, mIdx, sIdx) {
+  const fi = flatIdx(mIdx, sIdx);
+  const alreadyDone = STATE.done.includes(fi);
+
+  const qEl = document.createElement('p');
+  qEl.className = 'quiz-question';
+  qEl.textContent = step.question;
+  container.appendChild(qEl);
+
+  const tol = step.tolerance || 0;
+  const unit = step.unit || '';
+
+  const valEl = document.createElement('div');
+  valEl.className = 'slider-value';
+
+  const input = document.createElement('input');
+  input.type = 'range';
+  input.className = 'slider-input';
+  input.min = step.min;
+  input.max = step.max;
+  input.step = step.step || 1;
+  input.value = alreadyDone ? step.answer : (step.start != null ? step.start : step.min);
+
+  const fbEl = document.createElement('div');
+
+  function fmt(v) { return `${v}${unit}`; }
+  valEl.textContent = fmt(input.value);
+  input.addEventListener('input', () => { valEl.textContent = fmt(input.value); });
+
+  const btn = makeBtn('Svara', 'tf-btn slider-submit');
+
+  container.append(valEl, input, btn, fbEl);
+
+  if (alreadyDone) {
+    input.disabled = true;
+    btn.disabled = true;
+    valEl.textContent = fmt(step.answer);
+    const prev = lastAttemptFor(fi);
+    if (prev) showFeedback(fbEl, prev.correct, step.fb);
+    enableContinue();
+    return;
+  }
+
+  btn.addEventListener('click', () => {
+    const v = parseFloat(input.value);
+    const isCorrect = Math.abs(v - step.answer) <= tol;
+    recordAttempt(fi, isCorrect, v);
+    markDone(mIdx, sIdx);
+    input.disabled = true;
+    btn.disabled = true;
+    valEl.classList.add(isCorrect ? 'val-correct' : 'val-wrong');
+    if (!isCorrect) valEl.innerHTML = `Du svarade ${fmt(v)} &nbsp;·&nbsp; Rätt: <strong>${fmt(step.answer)}</strong>`;
+    showFeedback(fbEl, isCorrect, step.fb);
+    enableContinue();
+  });
+}
+
 // ─── Feedback helper ──────────────────────────────────────────
 
 // Feedback-texterna i course.js inleds ofta med ett domslut ("Rätt.", "Fel.",
@@ -2082,7 +2390,7 @@ function renderPanelList() {
     const doneCount = mod.steps.filter((_, si) => STATE.done.includes(flatIdx(mIdx, si))).length;
 
     li.innerHTML = `
-      <span class="pm-icon">${mod.icon}</span>
+      <span class="pm-icon">${mIdx + 1}</span>
       <div class="pm-info">
         <div class="pm-title">${mIdx + 1}. ${mod.title}</div>
         <div class="pm-sub">${doneCount}/${stepCount} steg slutförda</div>
