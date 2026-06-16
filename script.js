@@ -435,11 +435,11 @@ function renderEmbed(step, container, mIdx, sIdx) {
   iframe.allowFullscreen = true;
   stage.appendChild(iframe);
 
-  if (step.embedSubtitlesSrc) {
+  if (step.embedSubtitles || step.embedSubtitlesSrc) {
     const subEl = document.createElement('div');
     subEl.className = 'embed-subtitle';
     stage.appendChild(subEl);
-    initVimeoSubtitles(iframe, step.embedSubtitlesSrc, subEl);
+    initVimeoSubtitles(iframe, step, subEl);
   }
 
   container.appendChild(stage);
@@ -479,9 +479,15 @@ function parseVtt(text) {
   return cues;
 }
 
-function initVimeoSubtitles(iframe, vttSrc, subEl) {
+function initVimeoSubtitles(iframe, step, subEl) {
+  // Inline VTT-text (step.embedSubtitles) fungerar även när sidan öppnas via
+  // file:// – då fetch() av lokala filer blockeras av webbläsaren. Annars
+  // hämtas en extern .vtt-fil (kräver server).
+  const cuesPromise = step.embedSubtitles
+    ? Promise.resolve(parseVtt(step.embedSubtitles))
+    : fetch(step.embedSubtitlesSrc).then(r => r.text()).then(parseVtt);
   Promise.all([
-    fetch(vttSrc).then(r => r.text()).then(parseVtt),
+    cuesPromise,
     loadVimeoApi()
   ]).then(([cues]) => {
     // Bail if iframe was removed (user navigated away)
