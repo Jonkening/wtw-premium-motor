@@ -435,17 +435,39 @@ function renderEmbed(step, container, mIdx, sIdx) {
   iframe.allowFullscreen = true;
   stage.appendChild(iframe);
 
-  if (step.embedSubtitles || step.embedSubtitlesSrc) {
-    const subEl = document.createElement('div');
+  let subEl = null;
+  const hasSubs = !!(step.embedSubtitles || step.embedSubtitlesSrc);
+  if (hasSubs) {
+    subEl = document.createElement('div');
     subEl.className = 'embed-subtitle';
     stage.appendChild(subEl);
-    initVimeoSubtitles(iframe, step, subEl);
   }
 
   container.appendChild(stage);
 
-  if (!alreadyDone) markDone(mIdx, sIdx);
-  enableContinue();
+  // Vid första visningen måste filmen ses klart innan Fortsätt låses upp.
+  // Vid återbesök (redan avklarat) är knappen upplåst direkt.
+  const mustWatch = !alreadyDone;
+
+  if (mustWatch) {
+    const note = document.createElement('p');
+    note.className = 'embed-watch-note';
+    note.textContent = 'Se klart filmen för att gå vidare.';
+    container.appendChild(note);
+  } else {
+    enableContinue();
+  }
+
+  const onEnded = mustWatch ? () => {
+    if (!STATE.done.includes(fi)) markDone(mIdx, sIdx);
+    const note = container.querySelector('.embed-watch-note');
+    if (note) note.remove();
+    enableContinue();
+  } : null;
+
+  if (hasSubs || mustWatch) {
+    setupVimeoPlayer(iframe, step, subEl, onEnded);
+  }
 }
 
 function loadVimeoApi() {
@@ -479,13 +501,15 @@ function parseVtt(text) {
   return cues;
 }
 
-function initVimeoSubtitles(iframe, step, subEl) {
+function setupVimeoPlayer(iframe, step, subEl, onEnded) {
   // Inline VTT-text (step.embedSubtitles) fungerar även när sidan öppnas via
   // file:// – då fetch() av lokala filer blockeras av webbläsaren. Annars
   // hämtas en extern .vtt-fil (kräver server).
   const cuesPromise = step.embedSubtitles
     ? Promise.resolve(parseVtt(step.embedSubtitles))
-    : fetch(step.embedSubtitlesSrc).then(r => r.text()).then(parseVtt);
+    : (step.embedSubtitlesSrc
+        ? fetch(step.embedSubtitlesSrc).then(r => r.text()).then(parseVtt)
+        : Promise.resolve([]));
   Promise.all([
     cuesPromise,
     loadVimeoApi()
@@ -493,15 +517,21 @@ function initVimeoSubtitles(iframe, step, subEl) {
     // Bail if iframe was removed (user navigated away)
     if (!iframe.isConnected) return;
     const player = new Vimeo.Player(iframe);
-    player.on('timeupdate', ({ seconds }) => {
-      const cue = cues.find(c => seconds >= c.start && seconds < c.end) || null;
-      const txt = cue ? cue.text : '';
-      if (subEl.dataset.last === txt) return;
-      subEl.dataset.last = txt;
-      subEl.textContent = txt;
-      subEl.classList.toggle('visible', !!txt);
-    });
-  }).catch(() => { /* subtitle fel – visa inget */ });
+    if (subEl && cues.length) {
+      player.on('timeupdate', ({ seconds }) => {
+        const cue = cues.find(c => seconds >= c.start && seconds < c.end) || null;
+        const txt = cue ? cue.text : '';
+        if (subEl.dataset.last === txt) return;
+        subEl.dataset.last = txt;
+        subEl.textContent = txt;
+        subEl.classList.toggle('visible', !!txt);
+      });
+    }
+    if (onEnded) player.on('ended', onEnded);
+  }).catch(() => {
+    // Kunde inte ladda Vimeo-API (t.ex. offline) – lås inte fast användaren.
+    if (onEnded) onEnded();
+  });
 }
 
 // ─── Video step ───────────────────────────────────────────────

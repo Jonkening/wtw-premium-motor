@@ -1780,6 +1780,13 @@ tr:last-child td { border-bottom: none; }
 }
 .embed-subtitle.visible { opacity: 1; }
 
+.embed-watch-note {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--wtw-text-muted, #6b6f76);
+  text-align: center;
+}
+
 .video-bg {
   position: absolute;
   inset: 0;
