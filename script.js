@@ -431,7 +431,7 @@ function renderEmbed(step, container, mIdx, sIdx) {
   iframe.src = step.embedSrc;
   iframe.title = step.embedTitle || 'Video';
   iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-  iframe.allow = 'autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share';
+  iframe.allow = step.embedAllow || 'autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share';
   iframe.allowFullscreen = true;
   stage.appendChild(iframe);
   container.appendChild(stage);

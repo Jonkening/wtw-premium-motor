@@ -42,6 +42,13 @@ const COURSE = [
         ]
       },
       {
+        type: 'embed',
+        heading: 'Film',
+        embedSrc: 'https://www.youtube.com/embed/E9swS1Vl6Ok?si=98dl2_ZP9mMl40Ec&controls=0',
+        embedTitle: 'YouTube video player',
+        embedAllow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+      },
+      {
         type: 'truefalse',
         heading: 'Sant eller falskt?',
         statement: 'Att vara en säker förare handlar enbart om att följa trafikreglerna.',
