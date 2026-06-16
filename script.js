@@ -1763,10 +1763,14 @@ function renderQuiz(step, container, mIdx, sIdx) {
 
   const fbEl = document.createElement('div');
 
-  step.options.forEach((opt, i) => {
+  // Slumpa visningsordningen så rätt svar inte alltid hamnar på plats A.
+  // dataset.idx behåller ursprungsindex så att inspelade svar och facit
+  // (lockQuizOptions) pekar rätt oavsett ordning.
+  const order = step.options.map((opt, i) => ({ opt, i })).sort(() => Math.random() - .5);
+  order.forEach(({ opt, i }, pos) => {
     const btn = document.createElement('button');
     btn.className = 'quiz-option';
-    btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt.text}</span>`;
+    btn.innerHTML = `<span class="option-letter">${letters[pos]}</span><span>${opt.text}</span>`;
     btn.dataset.idx = i;
     optWrap.appendChild(btn);
   });
@@ -1799,11 +1803,14 @@ function renderQuiz(step, container, mIdx, sIdx) {
 }
 
 function lockQuizOptions(wrap, chosen, step) {
-  wrap.querySelectorAll('.quiz-option').forEach((btn, i) => {
+  // chosen och step.options indexeras på ursprungsindex; matcha via dataset.idx
+  // eftersom visningsordningen kan vara slumpad.
+  wrap.querySelectorAll('.quiz-option').forEach(btn => {
     btn.disabled = true;
-    if (i === chosen) {
-      btn.classList.add(step.options[i].correct ? 'correct' : 'wrong');
-    } else if (step.options[i].correct) {
+    const oi = parseInt(btn.dataset.idx, 10);
+    if (oi === chosen) {
+      btn.classList.add(step.options[oi].correct ? 'correct' : 'wrong');
+    } else if (step.options[oi].correct) {
       btn.classList.add('reveal');
     }
   });
