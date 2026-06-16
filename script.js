@@ -664,9 +664,15 @@ function renderVideo(step, container, mIdx, sIdx) {
       }
       bindCaptions(audioEl, step.audioDuration || 60);
       audioEl.addEventListener('ended', () => {
-        // Sista textraden stannar kvar (captionEl.classList.remove('visible') tas bort).
-        // Fortsätt-knappen får en puls-animation så att man vet att det är dags.
+        // Uppläsningen klar → markera steget klart och lås upp Fortsätt (med puls).
+        if (!alreadyDone) markDone(mIdx, sIdx);
+        enableContinue();
         pulseContinueBtn();
+      });
+      // Säkerhetsnät: om ljudet inte kan laddas/spelas, lås inte fast användaren.
+      audioEl.addEventListener('error', () => {
+        if (!alreadyDone) markDone(mIdx, sIdx);
+        enableContinue();
       });
 
       if (locked) {
@@ -767,11 +773,16 @@ function renderVideo(step, container, mIdx, sIdx) {
     container.appendChild(sugg);
   }
 
-  // Steps with an interactive reveal block stay gated until every clue is
-  // uncovered (handled inside renderRevealScene). Everything else auto-unlocks.
+  // Gating av Fortsätt:
+  //  • reveal-block  → låses tills alla ledtrådar avslöjats (renderRevealScene)
+  //  • ljuduppläsning → låses tills berättarrösten talat klart (audio 'ended')
+  //  • övrigt         → låses upp direkt
+  // Vid återbesök (alreadyDone) är allt upplåst direkt.
   const hasReveal = blocks.some(b => b.type === 'reveal');
-  if (alreadyDone || !hasReveal) {
-    if (!alreadyDone) markDone(mIdx, sIdx);
+  if (alreadyDone) {
+    enableContinue();
+  } else if (!hasReveal && !hasAudio) {
+    markDone(mIdx, sIdx);
     enableContinue();
   }
 }
@@ -788,7 +799,6 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   const seq  = step.audioSequence || [];
   const hasReveal = !!step.reveal;
   const revealAfter = hasReveal && step.reveal.revealAfterSequence !== false;
-  const hasChecklist = (step.audioSequence || []).some(c => c && (c.kind === 'checklist' || c.kind === 'hotspots'));
   // Layout: 'split' (standard – media vänster, text höger) eller 'overlay'
   // (text ovanpå bilden under uppläsning, klick-text UNDER bilden).
   const overlay = step.layout === 'overlay';
@@ -1194,35 +1204,8 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     audioEl.addEventListener('play', () => playVideo());
   }
 
-  // ── "Hoppa över"-knapp: stoppa uppläsningen och gå direkt till slutläget ──
-  function skipSequence() {
-    stopCaptionTimer();                       // rensar timers + stoppar _seqAudio
-    try { audioEl.pause(); } catch (_) {}
-    const skb = stage.querySelector('.seq-skip');
-    if (skb) skb.remove();
-    if (hasReveal) {
-      let distClip = null;
-      for (let _i = seq.length - 1; _i >= 0; _i--) {
-        if (seq[_i].kind === 'title' && seq[_i].image) { distClip = seq[_i]; break; }
-      }
-      if (videoEl) { try { videoEl.pause(); } catch (_) {} videoEl.hidden = true; }
-      setMedia(distClip);
-      activateReveal(false, true);            // revealAll → markar klart + låser upp Fortsätt
-    } else {
-      if (!alreadyDone) markDone(mIdx, sIdx);
-      enableContinue();
-      pulseContinueBtn();
-    }
-  }
-  if (!alreadyDone && (hasReveal || hasChecklist)) {   // skip bara på gate:ade steg
-    const skipBtn = document.createElement('button');
-    skipBtn.type = 'button';
-    skipBtn.className = 'seq-skip';
-    skipBtn.textContent = 'Hoppa över ⏭';
-    skipBtn.title = 'Hoppa direkt till slutet av avsnittet';
-    skipBtn.addEventListener('click', skipSequence);
-    stage.appendChild(skipBtn);
-  }
+  // (Ingen "Hoppa över"-knapp – avsnitt får inte skippas; uppläsningen måste
+  // spelas klart innan Fortsätt låses upp.)
 
   if (alreadyDone) {
     // Återbesök: spela upp undervisningen (ljud + text) från början igen.
@@ -2345,12 +2328,17 @@ function updateFooter() {
   const fi0 = flatIdx(m, s);
   const alreadyDone = STATE.done.includes(fi0);
   const step = mod.steps[s];
-  // Video and already-done interactive steps allow continue immediately –
-  // except video steps with an interactive reveal block, which stay gated
-  // until every clue has been uncovered.
+  // Video-steg utan uppläsning/reveal låses upp direkt. Video-steg med
+  // berättarröst (audioSrc/audioSequence) eller reveal låses tills uppläsningen
+  // talat klart / interaktionen är gjord (sköts av render-funktionerna).
+  // Avklarade steg (återbesök) är alltid upplåsta.
+  const videoAutoUnlocks = step.type === 'video'
+    && !stepHasReveal(step)
+    && !step.audioSrc
+    && !step.audioSequence;
   if (alreadyDone) {
     enableContinue();
-  } else if (step.type === 'video' && !stepHasReveal(step)) {
+  } else if (videoAutoUnlocks) {
     enableContinue();
   } else {
     disableContinue();
