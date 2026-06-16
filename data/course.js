@@ -45,7 +45,8 @@ const COURSE = [
         type: 'embed',
         heading: 'Film',
         embedSrc: 'https://player.vimeo.com/video/198070578?h=dc36326cd5',
-        embedTitle: 'vimeo-player'
+        embedTitle: 'vimeo-player',
+        embedSubtitlesSrc: 'assets/subtitles/wait-for-it-sv.vtt'
       },
       {
         type: 'truefalse',

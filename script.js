@@ -412,7 +412,7 @@ function renderStepBody(step, container, mIdx, sIdx) {
   }
 }
 
-// ─── Inbäddad video (t.ex. Vimeo) ─────────────────────────────
+// ─── Inbäddad video (t.ex. Vimeo) med valfria textremsöverlägg ──
 
 function renderEmbed(step, container, mIdx, sIdx) {
   const fi = flatIdx(mIdx, sIdx);
@@ -434,10 +434,68 @@ function renderEmbed(step, container, mIdx, sIdx) {
   iframe.allow = step.embedAllow || 'autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share';
   iframe.allowFullscreen = true;
   stage.appendChild(iframe);
+
+  if (step.embedSubtitlesSrc) {
+    const subEl = document.createElement('div');
+    subEl.className = 'embed-subtitle';
+    stage.appendChild(subEl);
+    initVimeoSubtitles(iframe, step.embedSubtitlesSrc, subEl);
+  }
+
   container.appendChild(stage);
 
   if (!alreadyDone) markDone(mIdx, sIdx);
   enableContinue();
+}
+
+function loadVimeoApi() {
+  if (window.Vimeo) return Promise.resolve();
+  if (!window._vimeoApiPromise) {
+    window._vimeoApiPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://player.vimeo.com/api/player.js';
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  return window._vimeoApiPromise;
+}
+
+function parseVtt(text) {
+  const cues = [];
+  const blocks = text.trim().split(/\n\n+/);
+  for (const block of blocks) {
+    const lines = block.trim().split('\n');
+    const tIdx = lines.findIndex(l => l.includes('-->'));
+    if (tIdx < 0) continue;
+    const [s, e] = lines[tIdx].split('-->').map(p => {
+      const [h, m, sec] = p.trim().split(':');
+      return +h * 3600 + +m * 60 + parseFloat(sec.replace(',', '.'));
+    });
+    const txt = lines.slice(tIdx + 1).join('\n').trim();
+    if (txt) cues.push({ start: s, end: e, text: txt });
+  }
+  return cues;
+}
+
+function initVimeoSubtitles(iframe, vttSrc, subEl) {
+  Promise.all([
+    fetch(vttSrc).then(r => r.text()).then(parseVtt),
+    loadVimeoApi()
+  ]).then(([cues]) => {
+    // Bail if iframe was removed (user navigated away)
+    if (!iframe.isConnected) return;
+    const player = new Vimeo.Player(iframe);
+    player.on('timeupdate', ({ seconds }) => {
+      const cue = cues.find(c => seconds >= c.start && seconds < c.end) || null;
+      const txt = cue ? cue.text : '';
+      if (subEl.dataset.last === txt) return;
+      subEl.dataset.last = txt;
+      subEl.textContent = txt;
+      subEl.classList.toggle('visible', !!txt);
+    });
+  }).catch(() => { /* subtitle fel – visa inget */ });
 }
 
 // ─── Video step ───────────────────────────────────────────────

@@ -1759,6 +1759,27 @@ tr:last-child td { border-bottom: none; }
   border: 0;
 }
 
+.embed-subtitle {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 86%;
+  background: rgba(0,0,0,.76);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.45;
+  padding: 5px 14px;
+  border-radius: 3px;
+  text-align: center;
+  white-space: pre-line;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.embed-subtitle.visible { opacity: 1; }
+
 .video-bg {
   position: absolute;
   inset: 0;
