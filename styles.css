@@ -1787,6 +1787,43 @@ tr:last-child td { border-bottom: none; }
   text-align: center;
 }
 
+/* ---- Modul-spärr popup ---- */
+.retry-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 11, 16, .55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  animation: retry-fade .15s ease;
+}
+@keyframes retry-fade { from { opacity: 0; } to { opacity: 1; } }
+.retry-modal {
+  background: #fff;
+  border-radius: var(--radius, 14px);
+  max-width: 420px;
+  width: 100%;
+  padding: 28px;
+  text-align: center;
+  box-shadow: 0 18px 50px rgba(0,0,0,.3);
+  animation: retry-pop .18s ease;
+}
+@keyframes retry-pop { from { transform: scale(.94); opacity: .6; } to { transform: scale(1); opacity: 1; } }
+.retry-modal h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  color: var(--wtw-text, #1a1c20);
+}
+.retry-modal p {
+  margin: 0 0 22px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--wtw-text-muted, #5b5f66);
+}
+.retry-modal .btn { width: 100%; }
+
 .video-bg {
   position: absolute;
   inset: 0;

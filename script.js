@@ -2349,45 +2349,128 @@ function updateFooter() {
     disableContinue();
   }
 
-  // Back button visibility
-  document.getElementById('btn-back').style.visibility = (m === 0 && s === 0) ? 'hidden' : 'visible';
+  // Back button visibility – dolt på allra första steget och under omtagning
+  // (omtagningen är ett forward-only flöde genom de felsvarade frågorna).
+  const inRetry = !!(RETRY && RETRY.m === m);
+  document.getElementById('btn-back').style.visibility =
+    (inRetry || (m === 0 && s === 0)) ? 'hidden' : 'visible';
 }
 
-// Continue button
-document.getElementById('btn-continue').addEventListener('click', () => {
-  const { m, s } = STATE.pos;
-  const mod = COURSE[m];
-  if (s + 1 < mod.steps.length) {
-    STATE.pos = { m, s: s + 1 };
-  } else if (m + 1 < COURSE.length) {
-    STATE.pos = { m: m + 1, s: 0 };
-  } else {
-    STATE.pos = { m: COURSE.length, s: 0 }; // signals completion
-  }
-  saveState();
+// ─── Modul-spärr: alla frågor måste vara rätt innan nästa modul ──
+
+const QUESTION_TYPES = ['quiz', 'scenario', 'truefalse', 'dragdrop', 'order', 'match', 'slider'];
+function isQuestionStep(step) { return QUESTION_TYPES.includes(step.type); }
+
+// Stegindex (inom modulen) för frågor vars senaste svar inte var rätt.
+function moduleWrongSteps(m) {
+  const wrong = [];
+  COURSE[m].steps.forEach((step, s) => {
+    if (!isQuestionStep(step)) return;
+    const prev = lastAttemptFor(flatIdx(m, s));
+    if (!prev || !prev.correct) wrong.push(s);
+  });
+  return wrong;
+}
+
+// Aktiv omtagning: { m, queue:[stegindex], idx } – hålls i minnet. Modul-spärren
+// vid modulslut garanterar korrektheten även om detta nollställs (t.ex. omladdning).
+let RETRY = null;
+
+function navRender() {
   renderCurrentStep();
   renderRoad();
   renderPanelList();
   updateFooter();
   document.getElementById('main-content').scrollTop = 0;
   window.scrollTo(0, 0);
+}
+
+function gotoStep(m, s) {
+  STATE.pos = { m, s };
+  saveState();
+  navRender();
+}
+
+function gotoNextModule(m) {
+  RETRY = null;
+  STATE.pos = (m + 1 < COURSE.length) ? { m: m + 1, s: 0 } : { m: COURSE.length, s: 0 };
+  saveState();
+  navRender();
+}
+
+// Startar (eller startar om) omtagning av en moduls felsvar via popup.
+function startRetry(m, wrongSteps) {
+  showRetryModal(() => {
+    // Nollställ de felsvarade frågorna så att de kan besvaras på nytt
+    // (annars renderas de i låst "facit"-läge).
+    wrongSteps.forEach(s => {
+      const di = STATE.done.indexOf(flatIdx(m, s));
+      if (di > -1) STATE.done.splice(di, 1);
+    });
+    RETRY = { m, queue: wrongSteps, idx: 0 };
+    gotoStep(m, wrongSteps[0]);
+  });
+}
+
+function showRetryModal(onRetry) {
+  const old = document.getElementById('retry-modal');
+  if (old) old.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'retry-modal';
+  overlay.className = 'retry-modal-overlay';
+  overlay.innerHTML = `
+    <div class="retry-modal" role="dialog" aria-modal="true" aria-labelledby="retry-modal-title">
+      <h3 id="retry-modal-title">Inte helt klart än</h3>
+      <p>Du fick inte rätt på alla frågor i den här modulen. För att gå vidare behöver du svara rätt på alla – försök igen på frågorna du missade.</p>
+      <button class="btn btn-primary" id="retry-modal-btn">Försök igen</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  const btn = document.getElementById('retry-modal-btn');
+  btn.addEventListener('click', () => { overlay.remove(); onRetry(); }, { once: true });
+  btn.focus();
+}
+
+// Continue button
+document.getElementById('btn-continue').addEventListener('click', () => {
+  const { m, s } = STATE.pos;
+  const mod = COURSE[m];
+
+  // I omtagningsläge: gå genom kön av felsvarade frågor en i taget. När kön är
+  // slut kontrolleras modulen igen.
+  if (RETRY && RETRY.m === m) {
+    RETRY.idx++;
+    if (RETRY.idx < RETRY.queue.length) {
+      gotoStep(m, RETRY.queue[RETRY.idx]);
+    } else {
+      const stillWrong = moduleWrongSteps(m);
+      if (stillWrong.length === 0) gotoNextModule(m);
+      else startRetry(m, stillWrong);
+    }
+    return;
+  }
+
+  // Vid modulslut: kräv att alla frågor i modulen är rätt innan man går vidare.
+  const isLastStep = (s + 1 >= mod.steps.length);
+  if (isLastStep) {
+    const wrong = moduleWrongSteps(m);
+    if (wrong.length > 0) { startRetry(m, wrong); return; }
+  }
+
+  // Normal navigering
+  if (s + 1 < mod.steps.length) gotoStep(m, s + 1);
+  else gotoNextModule(m);
 });
 
 // Back button
 document.getElementById('btn-back').addEventListener('click', () => {
   const { m, s } = STATE.pos;
+  // I omtagningsläge är Tillbaka dolt (forward-only flöde) – gör inget.
+  if (RETRY && RETRY.m === m) return;
   if (s > 0) {
-    STATE.pos = { m, s: s - 1 };
+    gotoStep(m, s - 1);
   } else if (m > 0) {
-    const prevMod = COURSE[m - 1];
-    STATE.pos = { m: m - 1, s: prevMod.steps.length - 1 };
+    gotoStep(m - 1, COURSE[m - 1].steps.length - 1);
   }
-  saveState();
-  renderCurrentStep();
-  renderRoad();
-  renderPanelList();
-  updateFooter();
-  window.scrollTo(0, 0);
 });
 
 // ─── Completion screen ────────────────────────────────────────
