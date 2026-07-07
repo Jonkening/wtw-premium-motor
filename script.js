@@ -527,11 +527,113 @@ function setupVimeoPlayer(iframe, step, subEl, onEnded) {
         subEl.classList.toggle('visible', !!txt);
       });
     }
-    if (onEnded) player.on('ended', onEnded);
+    player.on('ended', () => {
+      // Återställ spelaren direkt så att Vimeos slutskärm ("More from …")
+      // aldrig hinner visas. Gäller både första visningen och återbesök.
+      try { player.unload(); } catch (_) {}
+      if (onEnded) onEnded();
+    });
   }).catch(() => {
     // Kunde inte ladda Vimeo-API (t.ex. offline) – lås inte fast användaren.
     if (onEnded) onEnded();
   });
+}
+
+// ─── Uppspelningskontroller: paus + spola BAKÅT (aldrig framåt) ──
+// Kontrollrad för berättarrösten: play/paus-knapp, förloppsindikator och tid.
+// Man kan dra reglaget bakåt för att lyssna igen, men aldrig längre fram än
+// den position man redan hört (klampas mot maxReached).
+//
+// Som standard styr raden ljudelementet direkt (en fil = en tidslinje).
+// Via hooks.timeline kan en VIRTUELL tidslinje kopplas in – t.ex. en kumulativ
+// tidslinje över flera ljudklipp i en sekvens – med egna duration/position/seek.
+// hooks.timeline.resetKey() identifierar tidslinjen; byter nyckeln (t.ex. nytt
+// segment) nollställs maxReached.
+function buildNarrationBar(audioEl, hooks = {}) {
+  const bar = document.createElement('div');
+  bar.className = 'narr-bar';
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'narr-toggle';
+  btn.setAttribute('aria-label', 'Pausa eller fortsätt uppläsningen');
+
+  const range = document.createElement('input');
+  range.type = 'range';
+  range.className = 'narr-seek';
+  range.min = 0; range.max = 1000; range.value = 0;
+  range.setAttribute('aria-label', 'Spola tillbaka i uppläsningen');
+
+  const time = document.createElement('span');
+  time.className = 'narr-time';
+  time.textContent = '0:00';
+
+  bar.append(btn, range, time);
+
+  // Standard-tidslinje: ljudelementets egen (en fil)
+  const tl = hooks.timeline || {
+    resetKey: () => audioEl.currentSrc || '',
+    duration: () => (audioEl.duration && isFinite(audioEl.duration)) ? audioEl.duration : 0,
+    position: () => audioEl.currentTime || 0,
+    seek: (t) => {
+      try { audioEl.currentTime = t; } catch (_) {}
+      if (hooks.onSeek) hooks.onSeek(t);
+    }
+  };
+
+  let maxReached = 0;
+  let lastKey = tl.resetKey();
+  let scrubbing = false;
+
+  const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  function syncMax() {
+    const key = tl.resetKey();
+    if (key !== lastKey) { lastKey = key; maxReached = 0; }
+    const pos = tl.position();
+    if (pos > maxReached) maxReached = pos;
+    return pos;
+  }
+
+  function paint() {
+    const pos = syncMax();
+    const d = tl.duration();
+    if (!scrubbing) range.value = d ? Math.min(1000, Math.round((pos / d) * 1000)) : 0;
+    time.textContent = fmtT(pos) + (d ? ' / ' + fmtT(d) : '');
+    const paused = hooks.isPaused ? hooks.isPaused() : audioEl.paused;
+    btn.textContent = paused ? '▶' : '⏸';
+  }
+
+  audioEl.addEventListener('timeupdate', paint);
+  audioEl.addEventListener('play', paint);
+  audioEl.addEventListener('pause', paint);
+  audioEl.addEventListener('ended', paint);
+  audioEl.addEventListener('loadedmetadata', paint);
+
+  btn.addEventListener('click', () => {
+    if (hooks.toggle) { hooks.toggle(); setTimeout(paint, 30); return; }
+    if (audioEl.ended) { audioEl.currentTime = 0; audioEl.play().catch(() => {}); return; }
+    if (audioEl.paused) audioEl.play().catch(() => {});
+    else audioEl.pause();
+  });
+
+  range.addEventListener('pointerdown', () => { scrubbing = true; });
+  range.addEventListener('input', () => {
+    const d = tl.duration(); if (!d) return;
+    syncMax();                               // säkra mot event-strypning
+    let target = (range.value / 1000) * d;
+    if (target > maxReached) {               // framåtspolning blockerad
+      target = maxReached;
+      range.value = Math.round((target / d) * 1000);
+    }
+    tl.seek(target);
+  });
+  const endScrub = () => { scrubbing = false; paint(); };
+  range.addEventListener('pointerup', endScrub);
+  range.addEventListener('change', endScrub);
+
+  paint();
+  return bar;
 }
 
 // ─── Video step ───────────────────────────────────────────────
@@ -676,8 +778,18 @@ function renderVideo(step, container, mIdx, sIdx) {
       });
 
       if (locked) {
-        // Spela upp i ett svep. Lyckas inte autoplay (ljud kräver ofta en
-        // användargest) visas en engångsknapp – men ingen paus/spolning.
+        // Kontrollrad: paus + spola tillbaka tillåtet – men aldrig framåt.
+        // (Ersätter tidigare helt låsta läge utan kontroller.)
+        const narrBar = buildNarrationBar(audioEl, {
+          onSeek: () => {
+            // Dra tillbaka → spela därifrån (även om ljudet hunnit ta slut)
+            audioEl.play().catch(() => {});
+          }
+        });
+        container.appendChild(narrBar);
+
+        // Lyckas inte autoplay (ljud kräver ofta en användargest) visas en
+        // engångsknapp för att starta uppläsningen.
         audioEl.play().catch(() => {
           const gate = document.createElement('button');
           gate.type = 'button';
@@ -776,15 +888,110 @@ function renderVideo(step, container, mIdx, sIdx) {
   // Gating av Fortsätt:
   //  • reveal-block  → låses tills alla ledtrådar avslöjats (renderRevealScene)
   //  • ljuduppläsning → låses tills berättarrösten talat klart (audio 'ended')
+  //  • ttsRead        → låses tills talsyntesen läst klart (renderTtsNarration)
   //  • övrigt         → låses upp direkt
   // Vid återbesök (alreadyDone) är allt upplåst direkt.
   const hasReveal = blocks.some(b => b.type === 'reveal');
+  if (step.ttsRead && !hasAudio && !hasReveal) {
+    renderTtsNarration(step, container, blocks, mIdx, sIdx, alreadyDone);
+    return;
+  }
   if (alreadyDone) {
     enableContinue();
   } else if (!hasReveal && !hasAudio) {
     markDone(mIdx, sIdx);
     enableContinue();
   }
+}
+
+// ─── Uppläst sida via talsyntes (ingen inspelad röst) ─────────
+// Läser manus-styckena högt med webbläsarens svenska röst. Fortsätt är låst
+// tills uppläsningen är klar. Paus/fortsätt och "börja om" (spola tillbaka)
+// finns – men inget sätt att hoppa framåt. Saknas talsyntes, eller om den
+// felar, låses användaren inte fast.
+function renderTtsNarration(step, container, blocks, mIdx, sIdx, alreadyDone) {
+  const texts = blocks.map(b => b.text).filter(Boolean);
+
+  // Kontrollrad: paus/fortsätt + börja om
+  const bar = document.createElement('div');
+  bar.className = 'tts-bar';
+  const btnToggle = document.createElement('button');
+  btnToggle.type = 'button';
+  btnToggle.className = 'tts-ctrl-btn';
+  const btnRestart = document.createElement('button');
+  btnRestart.type = 'button';
+  btnRestart.className = 'tts-ctrl-btn';
+  btnRestart.innerHTML = '⟲ Börja om';
+  bar.append(btnToggle, btnRestart);
+
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    btnToggle.disabled = true;
+    btnToggle.innerHTML = '✓ Uppläst';
+    if (!alreadyDone) markDone(mIdx, sIdx);
+    enableContinue();
+    pulseContinueBtn();
+  };
+
+  if (alreadyDone) enableContinue();          // återbesök: aldrig låst
+  if (!supportsSpeech() || !texts.length) {   // ingen talsyntes → lås inte fast
+    finish();
+    return;
+  }
+  container.appendChild(bar);
+
+  let idx = 0;          // vilket stycke som läses
+  let paused = false;
+  let cancelled = false;
+
+  // Säkerhetsnät: om end-eventet aldrig kommer (buggig talsyntes) låses ändå upp.
+  const totalChars = texts.reduce((n, t) => n + t.length, 0);
+  const safety = setTimeout(finish, Math.min(120000, totalChars * 160 + 8000));
+
+  function speakFrom(i) {
+    if (cancelled) return;
+    if (i >= texts.length) { clearTimeout(safety); finish(); return; }
+    idx = i;
+    const u = new SpeechSynthesisUtterance(texts[i]);
+    u.lang = 'sv-SE';
+    const v = _svVoice || pickSwedishVoice();
+    if (v) u.voice = v;
+    u.onend = () => { if (!cancelled && !paused) speakFrom(i + 1); };
+    u.onerror = () => { clearTimeout(safety); finish(); };
+    window.speechSynthesis.speak(u);
+  }
+
+  function setToggleLabel() {
+    btnToggle.innerHTML = paused ? '▶ Fortsätt uppläsning' : '⏸ Pausa';
+  }
+
+  btnToggle.addEventListener('click', () => {
+    if (finished) return;
+    paused = !paused;
+    try {
+      if (paused) window.speechSynthesis.pause();
+      else window.speechSynthesis.resume();
+    } catch (_) {}
+    setToggleLabel();
+  });
+
+  btnRestart.addEventListener('click', () => {
+    // "Spola tillbaka": börja om uppläsningen från början.
+    cancelled = true;
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+    setTimeout(() => {
+      cancelled = false;
+      paused = false;
+      if (!finished) setToggleLabel();
+      speakFrom(0);
+    }, 120);
+  });
+
+  setToggleLabel();
+  // Kort fördröjning så att rösterna hinner laddas första gången
+  setTimeout(() => speakFrom(0), 250);
 }
 
 // ─── Video step med berättarröst i SEKVENS ────────────────────
@@ -1055,6 +1262,12 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     lineIdx = -1;
     if (i >= seq.length) { onSequenceEnd(); return; }
     const c = seq[i];
+    // Interaktiva klipp (checklista/sifferpunkter/reveal) har egen ljuduppspelning
+    // och pausar sekvensljudet. Dölj då paus/spola-kontrollen så man inte kan
+    // spola tillbaka i berättarrösten och spela den ovanpå punktljudet (dubbelt ljud).
+    const interactiveClip = c.kind === 'checklist' || c.kind === 'hotspots'
+      || (c.kind === 'bridge' && revealAfter);
+    if (narrBar) narrBar.style.display = interactiveClip ? 'none' : '';
     if (c.kind === 'title') {
       setMedia(c);            // byt bild/video vid segmentstart
       setTitle(c.text);
@@ -1165,13 +1378,158 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
 
   audioEl.addEventListener('ended', () => {
     const c = seq[clipIdx];
-    // Interaktiva/gate:ade klipp avancerar via sin egen logik – inte via ljudslut
-    if (c && (c.kind === 'checklist' || c.kind === 'bridge')) return;
+    // Interaktiva/gate:ade klipp avancerar via sin egen logik – inte via ljudslut.
+    // (hotspots ingår: när man spolat tillbaka och återuppspelat föregående ljud
+    // under ett interaktivt avsnitt får det inte trigga en ny avancering.)
+    if (c && (c.kind === 'checklist' || c.kind === 'bridge' || c.kind === 'hotspots')) return;
     // Längre paus efter en rubrik gör segmenten tydliga
     const dflt = (c && c.kind === 'title') ? 1.3 : 0.7;
     const gap  = (c && typeof c.gapAfter === 'number') ? c.gapAfter : dflt;
     _seqTimer = setTimeout(() => playClip(clipIdx + 1), Math.max(0, gap * 1000));
   });
+
+  // ── Gemensam tidslinje över klippen (spola tillbaka över hela uppläsningen) ──
+  // De interaktiva momenten (checklista/sifferpunkter/reveal) är barriärer:
+  // tidslinjen täcker den sammanhängande berättarsträckan ("segmentet") som det
+  // aktuella klippet ligger i. För moduler utan interaktiva mitt-avsnitt är det
+  // hela uppläsningen. Klipplängder lärs in via metadata-förladdning.
+  const clipDur = new Array(seq.length).fill(0);
+  seq.forEach((c, i) => {
+    if (!c || !c.src || isBarrierClip(c)) return;
+    try {
+      const probe = new Audio(base + c.src);
+      probe.preload = 'metadata';
+      probe.addEventListener('loadedmetadata', () => {
+        if (isFinite(probe.duration)) clipDur[i] = probe.duration;
+      });
+    } catch (_) {}
+  });
+  audioEl.addEventListener('loadedmetadata', () => {
+    if (clipIdx >= 0 && clipIdx < seq.length && isFinite(audioEl.duration)) clipDur[clipIdx] = audioEl.duration;
+  });
+
+  function isBarrierClip(c) {
+    return !!c && (c.kind === 'checklist' || c.kind === 'hotspots' || c.kind === 'bridge');
+  }
+  function segStartIdx(i) {
+    let s = Math.min(Math.max(0, i), seq.length);
+    while (s > 0 && !isBarrierClip(seq[s - 1])) s--;
+    return s;
+  }
+  function segClipIdxs(i) {
+    const out = [];
+    for (let k = segStartIdx(i); k < seq.length && !isBarrierClip(seq[k]); k++) {
+      if (seq[k].src) out.push(k);
+    }
+    return out;
+  }
+  function tlDuration() {
+    return segClipIdxs(clipIdx).reduce((n, k) => n + (clipDur[k] || 0), 0);
+  }
+  function tlPosition() {
+    let pos = 0;
+    for (const k of segClipIdxs(clipIdx)) {
+      if (k < clipIdx) pos += clipDur[k] || 0;
+      else if (k === clipIdx) { pos += Math.min(audioEl.currentTime || 0, clipDur[k] || Infinity); break; }
+      else break;
+    }
+    return pos;
+  }
+  // Hoppa till ett annat klipp i segmentet och återställ det visuella läget
+  // (rubrik + bild från närmast föregående rubrik-klipp).
+  function jumpToClip(k, off) {
+    clipIdx = k;
+    lineIdx = -1;
+    const c = seq[k];
+    let titleTxt = null, imgClip = null;
+    for (let j = k; j >= 0; j--) {
+      const cj = seq[j];
+      if (cj.kind === 'title') {
+        if (titleTxt === null) titleTxt = cj.text || '';
+        if (cj.image && !imgClip) imgClip = cj;
+        if (titleTxt !== null && imgClip) break;
+      }
+    }
+    if (imgClip && !(frontLayer.src || '').endsWith(encodeURI(imgClip.image))) setMedia(imgClip);
+    if (c.kind === 'title') {
+      setTitle(c.text);
+      if (!overlay) setBody('');
+    } else {
+      if (!overlay && titleTxt != null) setTitle(titleTxt);
+      lineIdx = 0;
+      setBody((c.lines && c.lines[0]) || c.text || '');
+    }
+    audioEl.src = base + c.src;
+    audioEl.addEventListener('loadedmetadata', () => {
+      try { audioEl.currentTime = off; } catch (_) {}
+    }, { once: true });
+    playVideo();
+    audioEl.play().catch(showGate);
+  }
+  function tlSeek(t) {
+    const clips = segClipIdxs(clipIdx);
+    if (!clips.length) return;
+    // Hitta målklipp + offset utifrån den kumulativa positionen
+    let acc = 0, target = clips[0], off = 0;
+    for (let n = 0; n < clips.length; n++) {
+      const k = clips[n];
+      const d = clipDur[k] || 0;
+      if (t < acc + d || n === clips.length - 1) {
+        target = k;
+        off = Math.min(Math.max(0, t - acc), Math.max(0, d - 0.05));
+        break;
+      }
+      acc += d;
+    }
+    // Avbryt pågående lucka/paus-läge
+    if (_seqTimer) { clearTimeout(_seqTimer); _seqTimer = null; }
+    gapResume = null;
+    if (target === clipIdx) {
+      try { audioEl.currentTime = off; } catch (_) {}
+      playVideo();
+      audioEl.play().catch(() => {});
+    } else {
+      jumpToClip(target, off);
+    }
+  }
+
+  // ── Kontrollrad: paus + spola tillbaka (aldrig framåt) ──
+  // Pausar mitt i ett klipp, i luckan mellan klipp, och kan spola tillbaka
+  // över hela segmentets uppläsning. Framåtspolning är blockerad i
+  // buildNarrationBar (klampas mot längst hörda position).
+  let gapResume = null;   // stashad fortsättning när man pausat i luckan mellan klipp
+  const narrBar = buildNarrationBar(audioEl, {
+    isPaused: () => !!gapResume || (audioEl.paused && !_seqTimer),
+    toggle: () => {
+      if (gapResume) {                             // pausad i lucka → fortsätt direkt
+        const fn = gapResume; gapResume = null;
+        fn();
+        return;
+      }
+      if (!audioEl.paused && !audioEl.ended) {     // mitt i ett klipp → pausa
+        audioEl.pause();
+        if (videoEl) { try { videoEl.pause(); } catch (_) {} }
+        return;
+      }
+      if (audioEl.paused && !audioEl.ended && audioEl.currentTime > 0) {  // pausat klipp → fortsätt
+        playVideo();
+        audioEl.play().catch(() => {});
+        return;
+      }
+      if (_seqTimer) {                             // i luckan mellan klipp → pausa luckan
+        clearTimeout(_seqTimer); _seqTimer = null;
+        if (videoEl) { try { videoEl.pause(); } catch (_) {} }
+        gapResume = () => { playVideo(); playClip(clipIdx + 1); };
+      }
+    },
+    timeline: {
+      resetKey: () => segStartIdx(clipIdx),
+      duration: tlDuration,
+      position: tlPosition,
+      seek: tlSeek
+    }
+  });
+  stage.insertAdjacentElement('afterend', narrBar);
 
   function onSequenceEnd() {
     if (videoEl) { try { videoEl.pause(); } catch (_) {} }
@@ -1715,10 +2073,7 @@ function disableTFButtons(btnSant, btnFalskt, step, userSaid) {
     const isCorrect = (userSaid === step.correct);
     if (userSaid === true)  btnSant.classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
     else                    btnFalskt.classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
-    if (!isCorrect) {
-      if (step.correct === true)  btnSant.classList.add('reveal-correct');
-      else                        btnFalskt.classList.add('reveal-correct');
-    }
+    // Rätt svar markeras inte vid fel – användaren ska försöka igen själv.
   }
 }
 
@@ -1788,13 +2143,13 @@ function renderQuiz(step, container, mIdx, sIdx) {
 function lockQuizOptions(wrap, chosen, step) {
   // chosen och step.options indexeras på ursprungsindex; matcha via dataset.idx
   // eftersom visningsordningen kan vara slumpad.
+  // OBS: rätt svar avslöjas INTE när man svarat fel – man får försöka igen
+  // i slutet av modulen och ska inte kunna memorera facit.
   wrap.querySelectorAll('.quiz-option').forEach(btn => {
     btn.disabled = true;
     const oi = parseInt(btn.dataset.idx, 10);
     if (oi === chosen) {
       btn.classList.add(step.options[oi].correct ? 'correct' : 'wrong');
-    } else if (step.options[oi].correct) {
-      btn.classList.add('reveal');
     }
   });
 }
@@ -1847,22 +2202,24 @@ function renderDragDrop(step, container, mIdx, sIdx) {
   container.appendChild(fbEl);
 
   if (alreadyDone) {
-    // Återställ visuellt: placera varje bricka i sin korrekta zon och visa feedback
-    step.items.forEach(item => {
-      const chip = bank.querySelector(`[data-item-id="${item.id}"]`);
-      if (chip && zoneEls[item.correct]) {
-        chip.style.cursor = 'default';
-        zoneEls[item.correct].appendChild(chip);
-      }
-    });
     const prev = lastAttemptFor(fi);
-    if (prev) {
-      if (prev.correct) {
+    if (prev && !prev.correct) {
+      // Facit visas inte efter fel svar – bara en notis om ny chans.
+      bank.remove(); zonesWrap.remove();
+      fbEl.className = 'step-feedback wrong';
+      fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Du får en ny chans i slutet av modulen.`;
+    } else {
+      // Återställ visuellt: placera varje bricka i sin korrekta zon och visa feedback
+      step.items.forEach(item => {
+        const chip = bank.querySelector(`[data-item-id="${item.id}"]`);
+        if (chip && zoneEls[item.correct]) {
+          chip.style.cursor = 'default';
+          zoneEls[item.correct].appendChild(chip);
+        }
+      });
+      if (prev) {
         fbEl.className = 'step-feedback correct';
         fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb}`;
-      } else {
-        fbEl.className = 'step-feedback wrong';
-        fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Här ser du rätt placering.`;
       }
     }
     enableContinue();
@@ -1979,17 +2336,19 @@ function renderOrder(step, container, mIdx, sIdx) {
   }
 
   if (alreadyDone) {
-    renderCorrect();
-    container.appendChild(slots);
-    container.appendChild(fbEl);
     const prev = lastAttemptFor(fi);
-    if (prev) {
-      if (prev.correct) {
+    if (prev && !prev.correct) {
+      // Facit visas inte efter fel svar – bara en notis om ny chans.
+      container.appendChild(fbEl);
+      fbEl.className = 'step-feedback wrong';
+      fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Du får en ny chans i slutet av modulen.`;
+    } else {
+      renderCorrect();
+      container.appendChild(slots);
+      container.appendChild(fbEl);
+      if (prev) {
         fbEl.className = 'step-feedback correct';
         fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb || ''}`;
-      } else {
-        fbEl.className = 'step-feedback wrong';
-        fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Här ser du rätt ordning.`;
       }
     }
     enableContinue();
@@ -2050,9 +2409,9 @@ function renderOrder(step, container, mIdx, sIdx) {
       fbEl.className = 'step-feedback correct';
       fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb || ''}`;
     } else {
+      // Rätt ordning avslöjas inte – användaren får försöka igen i slutet av modulen.
       fbEl.className = 'step-feedback wrong';
-      const list = correctOrder.map((it, i) => `${i + 1}. ${it.label}`).join('<br>');
-      fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Rätt ordning är:<br>${list}`;
+      fbEl.innerHTML = `<strong>Inte helt rätt.</strong> De rödmarkerade platserna stämmer inte – du får en ny chans i slutet av modulen.`;
     }
     enableContinue();
   }
@@ -2086,22 +2445,24 @@ function renderMatch(step, container, mIdx, sIdx) {
   const shuffledRights = [...rights].sort(() => Math.random() - .5);
 
   if (alreadyDone) {
-    step.pairs.forEach((p, i) => {
-      const row = document.createElement('div');
-      row.className = 'match-row';
-      row.innerHTML = `<div class="match-left">${p.left}</div><div class="match-right filled match-correct">${p.right}</div>`;
-      grid.appendChild(row);
-    });
-    container.appendChild(grid);
-    container.appendChild(fbEl);
     const prev = lastAttemptFor(fi);
-    if (prev) {
-      if (prev.correct) {
+    if (prev && !prev.correct) {
+      // Facit visas inte efter fel svar – bara en notis om ny chans.
+      container.appendChild(fbEl);
+      fbEl.className = 'step-feedback wrong';
+      fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Du får en ny chans i slutet av modulen.`;
+    } else {
+      step.pairs.forEach((p, i) => {
+        const row = document.createElement('div');
+        row.className = 'match-row';
+        row.innerHTML = `<div class="match-left">${p.left}</div><div class="match-right filled match-correct">${p.right}</div>`;
+        grid.appendChild(row);
+      });
+      container.appendChild(grid);
+      container.appendChild(fbEl);
+      if (prev) {
         fbEl.className = 'step-feedback correct';
         fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb || ''}`;
-      } else {
-        fbEl.className = 'step-feedback wrong';
-        fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Här ser du rätt sammankoppling.`;
       }
     }
     enableContinue();
@@ -2171,13 +2532,10 @@ function renderMatch(step, container, mIdx, sIdx) {
     recordAttempt(fi, allCorrect);
     markDone(mIdx, sIdx);
     grid.querySelectorAll('.order-remove').forEach(b => b.remove());
+    // Rätt svar avslöjas inte vid fel – bara vilka rader som blev rätt/fel markeras.
     grid.querySelectorAll('.match-row').forEach((row, i) => {
       const right = row.querySelector('.match-right');
       right.classList.add(assigned[i] === i ? 'match-correct' : 'match-wrong');
-      if (assigned[i] !== i) {
-        const r = rights.find(x => x.id === assigned[i]);
-        right.innerHTML = `<span>${r ? r.text : ''}</span><span class="match-fix">→ ${step.pairs[i].right}</span>`;
-      }
     });
     grid.querySelectorAll('.match-left').forEach(l => l.style.cursor = 'default');
     if (allCorrect) {
@@ -2185,7 +2543,7 @@ function renderMatch(step, container, mIdx, sIdx) {
       fbEl.innerHTML = `<strong>Perfekt!</strong> ${step.successFb || ''}`;
     } else {
       fbEl.className = 'step-feedback wrong';
-      fbEl.innerHTML = `<strong>Inte helt rätt.</strong> Pilarna visar rätt sammankoppling. Du kan ändå gå vidare.`;
+      fbEl.innerHTML = `<strong>Inte helt rätt.</strong> De rödmarkerade paren stämmer inte – du får en ny chans i slutet av modulen.`;
     }
     enableContinue();
   }
@@ -2219,7 +2577,12 @@ function renderSlider(step, container, mIdx, sIdx) {
   input.min = step.min;
   input.max = step.max;
   input.step = step.step || 1;
-  input.value = alreadyDone ? step.answer : (step.start != null ? step.start : step.min);
+  // Vid återbesök: visa facit bara om senaste svaret var rätt – annars visas
+  // användarens eget (felaktiga) värde så att facit inte läcker.
+  const prevAttempt = alreadyDone ? lastAttemptFor(fi) : null;
+  const revisitValue = prevAttempt && !prevAttempt.correct && typeof prevAttempt.chose === 'number'
+    ? prevAttempt.chose : step.answer;
+  input.value = alreadyDone ? revisitValue : (step.start != null ? step.start : step.min);
 
   const fbEl = document.createElement('div');
 
@@ -2234,9 +2597,11 @@ function renderSlider(step, container, mIdx, sIdx) {
   if (alreadyDone) {
     input.disabled = true;
     btn.disabled = true;
-    valEl.textContent = fmt(step.answer);
-    const prev = lastAttemptFor(fi);
-    if (prev) showFeedback(fbEl, prev.correct, step.fb);
+    valEl.textContent = fmt(revisitValue);
+    if (prevAttempt) {
+      showFeedback(fbEl, prevAttempt.correct,
+        prevAttempt.correct ? step.fb : 'Det stämmer inte riktigt – du får en ny chans i slutet av modulen.');
+    }
     enableContinue();
     return;
   }
@@ -2249,8 +2614,10 @@ function renderSlider(step, container, mIdx, sIdx) {
     input.disabled = true;
     btn.disabled = true;
     valEl.classList.add(isCorrect ? 'val-correct' : 'val-wrong');
-    if (!isCorrect) valEl.innerHTML = `Du svarade ${fmt(v)} &nbsp;·&nbsp; Rätt: <strong>${fmt(step.answer)}</strong>`;
-    showFeedback(fbEl, isCorrect, step.fb);
+    // Rätt värde avslöjas inte vid fel (varken i värderaden eller förklaringen)
+    // – användaren får försöka igen i slutet av modulen.
+    if (!isCorrect) valEl.innerHTML = `Du svarade ${fmt(v)}`;
+    showFeedback(fbEl, isCorrect, isCorrect ? step.fb : 'Det stämmer inte riktigt – du får en ny chans i slutet av modulen.');
     enableContinue();
   });
 }
@@ -2335,7 +2702,8 @@ function updateFooter() {
   const videoAutoUnlocks = step.type === 'video'
     && !stepHasReveal(step)
     && !step.audioSrc
-    && !step.audioSequence;
+    && !step.audioSequence
+    && !step.ttsRead;   // upplästa sidor gate:as tills talsyntesen läst klart
   if (alreadyDone) {
     enableContinue();
   } else if (videoAutoUnlocks) {

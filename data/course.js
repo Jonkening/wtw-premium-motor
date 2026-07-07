@@ -42,6 +42,157 @@ const COURSE = [
         ]
       },
       {
+        // Informationssida före utbildningens första fråga
+        type: 'video',
+        heading: 'Om frågorna i utbildningen',
+        manus: [
+          'Du kommer i denna utbildning att få svara på ett antal frågor och påståenden. För att kunna slutföra utbildningen behöver du svara rätt på samtliga frågor.',
+          'Om du inte lyckas svara rätt på första försöket är det ingen fara – du kommer att få chansen att svara på frågan på nytt innan du går vidare till nästa kapitel.'
+        ]
+      },
+      {
+        type: 'truefalse',
+        heading: 'Sant eller falskt?',
+        statement: 'Att vara en säker förare handlar enbart om att följa trafikreglerna.',
+        correct: false,
+        fb: 'Fel. Det handlar inte bara om att följa trafikregler – det handlar även om att vara medveten om sin omgivning, kunna förutse potentiella faror och vidta åtgärder för att undvika dem.'
+      },
+      {
+        type: 'quiz',
+        heading: 'Vad kännetecknar en säker förare?',
+        question: 'Utöver att följa trafikregler – vad är avgörande för att vara en säker förare?',
+        options: [
+          { text: 'Att vara medveten om sin omgivning, förutse faror och agera för att undvika dem', correct: true, fb: 'Rätt. En säker förare är medveten om sin omgivning, kan förutse potentiella faror och vidtar åtgärder för att undvika dem.' },
+          { text: 'Att alltid hålla högsta tillåtna hastighet för att följa trafikrytmen', correct: false, fb: 'Nej. Att vara säker handlar om att anpassa sig och förutse faror – inte om att ligga på maxgränsen.' },
+          { text: 'Att lita på att andra trafikanter tar ansvar för säkerheten', correct: false, fb: 'Nej. Utbildningen betonar att din egen insats har betydelse – var och en bidrar till en säkrare trafikmiljö.' },
+          { text: 'Att enbart förlita sig på fordonets säkerhetssystem', correct: false, fb: 'Nej. Tekniken hjälper till, men medvetenhet och förmågan att förutse faror är avgörande.' }
+        ]
+      },
+      {
+        type: 'quiz',
+        heading: 'Utbildningens syfte',
+        question: 'Vad är det uttalade syftet med den här utbildningen?',
+        options: [
+          { text: 'Att informera, utbilda och inspirera dig till att bli en bättre och säkrare förare', correct: true, fb: 'Rätt. Syftet är att informera, utbilda och inspirera dig till ett säkrare körbeteende – för din egen och andras säkerhet.' },
+          { text: 'Att lära dig köra så snabbt och bränslesnålt som möjligt', correct: false, fb: 'Nej. Syftet är att göra dig till en säkrare förare – inte att maximera fart.' },
+          { text: 'Att ge dig behörighet att köra fler fordonstyper', correct: false, fb: 'Nej. Utbildningen handlar om säkrare körbeteende, inte om körkortsbehörigheter.' },
+          { text: 'Att enbart gå igenom gällande trafikregler', correct: false, fb: 'Nej. Den tar upp regler men handlar lika mycket om medvetenhet, framförhållning och ansvar.' }
+        ]
+      }
+    ]
+  },
+
+  // ─────────────────────────────────────────────────────────────
+  // 2. AVSNITT 1 – GRUNDLÄGGANDE TRAFIKSÄKERHET
+  // ─────────────────────────────────────────────────────────────
+  {
+    id: 'grundlaggande',
+    title: 'Grundläggande trafiksäkerhet',
+    color: '#FF6A39',
+    steps: [
+      {
+        type: 'video',
+        heading: 'Grundläggande trafiksäkerhet',
+        layout: 'overlay',                 // bild som bakgrund, text ovanpå – som övriga moduler
+        audioBase: 'assets/grundlaggande/',
+        // Varje avsnitt = rubrik + brödtext, med egen bild som crossfadar mjukt
+        // mellan avsnitten. Sista avsnittet (Distraktioner) är interaktivt.
+        audioSequence: [
+          { kind: 'title', text: 'Grundläggande trafiksäkerhet', src: 's1-rubrik.mp3', image: 'intro.png', gapAfter: 1.4 },
+          { kind: 'body', src: 's1-brod.mp3', gapAfter: 1.0, lines: [
+            'Visste du att de allra flesta olyckorna i trafiken beror på mänskliga misstag? Det kan vara att du är ouppmärksam och backar på ett annat fordon eller föremål, kör in i fordonet framför eller inte har koll på döda vinkeln vid filbyte.',
+            'Att förstå och praktisera grundläggande trafiksäkerhet är avgörande för att minimera risken för olyckor och skador på vägarna.'
+          ] },
+
+          { kind: 'title', text: 'Trafikregler', src: 's2-rubrik.mp3', image: 's2-bild.png', gapAfter: 1.4 },
+          { kind: 'body', src: 's2-brod.mp3', gapAfter: 1.0, lines: [
+            'Trafikregler och lagar är utformade för att skydda samtliga trafikanter.',
+            'Att följa dessa regler är inte bara en juridisk skyldighet utan också en moralisk plikt mot dig själv och andra trafikanter.'
+          ] },
+
+          { kind: 'title', text: 'Hastighetsgränser', src: 's3-rubrik.mp3', image: 's3-bild.png', gapAfter: 1.4 },
+          { kind: 'body', src: 's3-brod.mp3', gapAfter: 1.0, lines: [
+            'Hastighetsgränser är baserade på vägens egenskaper, trafikflöde och särskilda risker. Att köra över hastighetsgränsen ökar risken för olyckor och skadorna blir oftast allvarligare ju fortare du kör.',
+            'Högre hastighet innebär även längre stoppsträcka och mindre tid att reagera på oväntade situationer.',
+            'Vid nedsatt sikt och halka behöver du alltid anpassa farten ytterligare. Att respektera hastighetsgränser är ett av de enklaste och mest effektiva sätten att öka trafiksäkerheten.'
+          ] },
+
+          { kind: 'title', text: 'Säkerhetsavstånd', src: 's4-rubrik.mp3', image: 's4-bild.png', gapAfter: 1.4 },
+          { kind: 'body', src: 's4-brod.mp3', gapAfter: 1.0, lines: [
+            'Att hålla ett lämpligt säkerhetsavstånd till fordonet framför ger dig tid att reagera om något oväntat skulle hända.',
+            'Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som regn, snö, dimma, halka eller lågt stående sol.',
+            'Att inte hålla tillräckligt avstånd till framförvarande fordon är den vanligaste orsaken till påkörningar bakifrån, vilket kan leda till allvarliga skador.'
+          ] },
+
+          { kind: 'title', text: 'Fordonsunderhåll', src: 's5-rubrik.mp3', image: 's5-bild.png', gapAfter: 1.4 },
+          { kind: 'body', src: 's5-brod.mp3', gapAfter: 1.0, lines: [
+            'Regelbundna kontroller av fordonets underhåll kan förhindra olyckor. Förutom att serva fordonet enligt tillverkarens rekommendationer vilar ett ansvar på dig som förare att kontrollera att fordonet är säkert att framföra.',
+            'Däckens mönsterdjup samt däcktryck är avgörande för fordonets väghållning inklusive bromsförmåga och behöver därför ses över kontinuerligt.',
+            'Kontrollera även att lyktor och bromsar fungerar som de ska. Samt var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.'
+          ] },
+
+          // ── Distraktioner: interaktiva, sekventiella siffror på förarmiljö-bilden ──
+          { kind: 'title', text: 'Distraktioner', src: 's6-rubrik.mp3', image: 'distraktion.png', gapAfter: 1.0 },
+          { kind: 'body', src: 's6-brod.mp3', gapAfter: 0.5, lines: [
+            'Distraktioner under körning är en vanlig orsak till att skador inträffar. Att använda mobiltelefon, knappa på infotainmentsystem eller äta mat gör att din uppmärksamhet på vägen och omgivningen försämras.'
+          ] },
+          { kind: 'hotspots', heading: 'För att undvika distraktioner', image: 'distraktion.png',
+            hint: 'Klicka på siffran i bilden – nästa visas när du klickat på den föregående.',
+            points: [
+              { x: 55, y: 57, title: 'Förbered resan', audio: 'd1.mp3',
+                text: 'Förbered din resa genom att ställa in GPS, välja musik eller podcast innan du börjar köra.' },
+              { x: 60, y: 86, title: 'Telefonen', audio: 'd2.mp3',
+                text: 'Använd handsfree-utrustning eller fordonets uppkopplade lösning för telefonsamtal. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter från polisen. Allra helst ska du dock undvika helt att prata i telefon under färd då detta påverkar uppmärksamheten på trafiken.' },
+              { x: 72, y: 18, title: 'Ta pauser', audio: 'd3.mp3',
+                text: 'Ta regelbundna pauser och sträck på dig vid längre körningar, speciellt om du börjar känna dig trött. Trötthet leder till sämre koncentration, reaktion samt beslutsförmåga och ökar därmed risken för olycka.' },
+              { x: 38, y: 26, title: 'Fokus på vägen', audio: 'd4.mp3',
+                text: 'Släpp aldrig fokus på trafiken.' }
+            ] }
+        ]
+      },
+      {
+        type: 'truefalse',
+        heading: 'Sant eller falskt?',
+        statement: 'De allra flesta olyckorna i trafiken beror på mänskliga misstag.',
+        correct: true,
+        fb: 'Rätt. Utbildningen inleds med just detta – de allra flesta olyckor beror på mänskliga misstag, som ouppmärksamhet, att backa på något eller att missa döda vinkeln vid filbyte.'
+      },
+      {
+        type: 'quiz',
+        heading: 'Hastighet och stoppsträcka',
+        question: 'Vad innebär en högre hastighet för risker?',
+        options: [
+          { text: 'Längre stoppsträcka, mindre tid att reagera och oftast allvarligare skador', correct: true, fb: 'Rätt. Högre hastighet ger längre stoppsträcka, mindre tid att reagera på oväntade situationer och gör att skadorna oftast blir allvarligare.' },
+          { text: 'Kortare stoppsträcka eftersom bromsarna arbetar hårdare', correct: false, fb: 'Nej, tvärtom. Högre hastighet ger längre stoppsträcka – inte kortare.' },
+          { text: 'Ingen skillnad så länge du har bra däck', correct: false, fb: 'Nej. Risken och stoppsträckan ökar med hastigheten – och vid nedsatt sikt och halka måste farten sänkas ytterligare.' },
+          { text: 'Mindre risk eftersom du snabbare lämnar farliga sträckor', correct: false, fb: 'Nej. Att köra över hastighetsgränsen ökar risken för olyckor och gör skadorna allvarligare.' }
+        ]
+      },
+      {
+        type: 'scenario',
+        heading: 'Scenario: Avstånd i regn',
+        intro: 'Det regnar och vägbanan är våt. Du kör bakom ett annat fordon på en landsväg.',
+        question: 'Hur bör du tänka kring säkerhetsavståndet?',
+        options: [
+          { text: 'Öka avståndet – det bör ökas både med hastigheten och vid dåliga väderförhållanden', correct: true, fb: 'Rätt. Säkerhetsavståndet bör ökas i förhållande till hastigheten och vid dåligt väder som regn, snö, dimma, halka eller lågt stående sol. För kort avstånd är den vanligaste orsaken till påkörningar bakifrån.' },
+          { text: 'Behåll samma avstånd som vid torrt väglag', correct: false, fb: 'Nej. Vid dåliga väderförhållanden behöver avståndet ökas – väta förlänger stoppsträckan.' },
+          { text: 'Minska avståndet så att du ser bättre genom regnet', correct: false, fb: 'Nej. Kortare avstånd ger mindre tid att reagera och är den vanligaste orsaken till påkörningar bakifrån.' },
+          { text: 'Avståndet spelar ingen roll om du håller hastigheten', correct: false, fb: 'Nej. Att hålla tillräckligt avstånd ger dig tid att reagera om något oväntat händer.' }
+        ]
+      },
+      {
+        type: 'scenario',
+        heading: 'Scenario: Telefonen ringer',
+        intro: 'Du är mitt i en körning när telefonen ringer. Du har handsfree i bilen men frestas att svara snabbt med mobilen i handen.',
+        question: 'Vad stämmer bäst med utbildningens råd om distraktioner?',
+        options: [
+          { text: 'Undvik helst samtal helt under färd; måste du prata, använd handsfree – att hålla mobilen i handen är förbjudet', correct: true, fb: 'Rätt. Allra helst bör du undvika att prata i telefon under färd. Måste du prata, använd handsfree eller fordonets uppkopplade lösning. Att hålla mobilen i handen och köra är förbjudet och kan ge böter.' },
+          { text: 'Det är okej att hålla mobilen så länge samtalet är kort', correct: false, fb: 'Nej. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter.' },
+          { text: 'Handsfree är lika bra som att vara helt samtalsfri – prata på', correct: false, fb: 'Inte riktigt. Handsfree är tillåtet, men allra helst bör du undvika att prata i telefon under färd eftersom det påverkar uppmärksamheten.' },
+          { text: 'Skicka ett kort SMS i stället för att svara', correct: false, fb: 'Nej. Att knappa på mobilen tar uppmärksamheten från vägen. Förbered det du kan innan resan och håll fokus på trafiken.' }
+        ]
+      },
+      {
         type: 'embed',
         heading: 'Film',
         embedSrc: 'https://player.vimeo.com/video/198070578?h=dc36326cd5',
@@ -236,159 +387,6 @@ Tack.
 45
 00:03:37.140 --> 00:03:49.600
 [stilla musik]`
-      },
-      {
-        type: 'truefalse',
-        heading: 'Sant eller falskt?',
-        statement: 'Att vara en säker förare handlar enbart om att följa trafikreglerna.',
-        correct: false,
-        fb: 'Fel. Det handlar inte bara om att följa trafikregler – det handlar även om att vara medveten om sin omgivning, kunna förutse potentiella faror och vidta åtgärder för att undvika dem.'
-      },
-      {
-        type: 'quiz',
-        heading: 'Vad kännetecknar en säker förare?',
-        question: 'Utöver att följa trafikreglerna – vad lyfter utbildningen fram som avgörande för att vara en säker förare?',
-        options: [
-          { text: 'Att vara medveten om sin omgivning, förutse faror och agera för att undvika dem', correct: true, fb: 'Rätt. En säker förare är medveten om sin omgivning, kan förutse potentiella faror och vidtar åtgärder för att undvika dem.' },
-          { text: 'Att alltid hålla högsta tillåtna hastighet för att följa trafikrytmen', correct: false, fb: 'Nej. Att vara säker handlar om att anpassa sig och förutse faror – inte om att ligga på maxgränsen.' },
-          { text: 'Att lita på att andra trafikanter tar ansvar för säkerheten', correct: false, fb: 'Nej. Utbildningen betonar att din egen insats har betydelse – var och en bidrar till en säkrare trafikmiljö.' },
-          { text: 'Att enbart förlita sig på fordonets säkerhetssystem', correct: false, fb: 'Nej. Tekniken hjälper till, men medvetenhet och förmågan att förutse faror är avgörande.' }
-        ]
-      },
-      {
-        type: 'match',
-        heading: 'Para ihop',
-        instruction: 'En säker förare gör tre saker. Para ihop varje förmåga med ett exempel.',
-        pairs: [
-          { left: 'Vara medveten om sin omgivning', right: 'Hålla koll på medtrafikanter, cyklister och döda vinkeln' },
-          { left: 'Förutse potentiella faror', right: 'Sänka farten inför en skymd korsning innan något händer' },
-          { left: 'Vidta åtgärder för att undvika faror', right: 'Bromsa i tid och hålla säkert avstånd' }
-        ],
-        successFb: 'Att vara säker handlar om mer än regler – det är medvetenhet, framförhållning och att agera i tid.'
-      },
-      {
-        type: 'quiz',
-        heading: 'Utbildningens syfte',
-        question: 'Vad är det uttalade syftet med den här utbildningen?',
-        options: [
-          { text: 'Att informera, utbilda och inspirera dig till att bli en bättre och säkrare förare', correct: true, fb: 'Rätt. Syftet är att informera, utbilda och inspirera dig till ett säkrare körbeteende – för din egen och andras säkerhet.' },
-          { text: 'Att lära dig köra så snabbt och bränslesnålt som möjligt', correct: false, fb: 'Nej. Syftet är att göra dig till en säkrare förare – inte att maximera fart.' },
-          { text: 'Att ge dig behörighet att köra fler fordonstyper', correct: false, fb: 'Nej. Utbildningen handlar om säkrare körbeteende, inte om körkortsbehörigheter.' },
-          { text: 'Att enbart gå igenom gällande trafikregler', correct: false, fb: 'Nej. Den tar upp regler men handlar lika mycket om medvetenhet, framförhållning och ansvar.' }
-        ]
-      }
-    ]
-  },
-
-  // ─────────────────────────────────────────────────────────────
-  // 2. AVSNITT 1 – GRUNDLÄGGANDE TRAFIKSÄKERHET
-  // ─────────────────────────────────────────────────────────────
-  {
-    id: 'grundlaggande',
-    title: 'Grundläggande trafiksäkerhet',
-    color: '#FF6A39',
-    steps: [
-      {
-        type: 'video',
-        heading: 'Grundläggande trafiksäkerhet',
-        layout: 'overlay',                 // bild som bakgrund, text ovanpå – som övriga moduler
-        audioBase: 'assets/grundlaggande/',
-        // Varje avsnitt = rubrik + brödtext, med egen bild som crossfadar mjukt
-        // mellan avsnitten. Sista avsnittet (Distraktioner) är interaktivt.
-        audioSequence: [
-          { kind: 'title', text: 'Grundläggande trafiksäkerhet', src: 's1-rubrik.mp3', image: 'intro.png', gapAfter: 1.4 },
-          { kind: 'body', src: 's1-brod.mp3', gapAfter: 1.0, lines: [
-            'Visste du att de allra flesta olyckorna i trafiken beror på mänskliga misstag? Det kan vara att du är ouppmärksam och backar på ett annat fordon eller föremål, kör in i fordonet framför eller inte har koll på döda vinkeln vid filbyte.',
-            'Att förstå och praktisera grundläggande trafiksäkerhet är avgörande för att minimera risken för olyckor och skador på vägarna.'
-          ] },
-
-          { kind: 'title', text: 'Trafikregler', src: 's2-rubrik.mp3', image: 's2-bild.png', gapAfter: 1.4 },
-          { kind: 'body', src: 's2-brod.mp3', gapAfter: 1.0, lines: [
-            'Trafikregler och lagar är utformade för att skydda samtliga trafikanter.',
-            'Att följa dessa regler är inte bara en juridisk skyldighet utan också en moralisk plikt mot dig själv och andra trafikanter.'
-          ] },
-
-          { kind: 'title', text: 'Hastighetsgränser', src: 's3-rubrik.mp3', image: 's3-bild.png', gapAfter: 1.4 },
-          { kind: 'body', src: 's3-brod.mp3', gapAfter: 1.0, lines: [
-            'Hastighetsgränser är baserade på vägens egenskaper, trafikflöde och särskilda risker. Att köra över hastighetsgränsen ökar risken för olyckor och skadorna blir oftast allvarligare ju fortare du kör.',
-            'Högre hastighet innebär även längre stoppsträcka och mindre tid att reagera på oväntade situationer.',
-            'Vid nedsatt sikt och halka behöver du alltid anpassa farten ytterligare. Att respektera hastighetsgränser är ett av de enklaste och mest effektiva sätten att öka trafiksäkerheten.'
-          ] },
-
-          { kind: 'title', text: 'Säkerhetsavstånd', src: 's4-rubrik.mp3', image: 's4-bild.png', gapAfter: 1.4 },
-          { kind: 'body', src: 's4-brod.mp3', gapAfter: 1.0, lines: [
-            'Att hålla ett lämpligt säkerhetsavstånd till fordonet framför ger dig tid att reagera om något oväntat skulle hända.',
-            'Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som regn, snö, dimma, halka eller lågt stående sol.',
-            'Att inte hålla tillräckligt avstånd till framförvarande fordon är den vanligaste orsaken till påkörningar bakifrån, vilket kan leda till allvarliga skador.'
-          ] },
-
-          { kind: 'title', text: 'Fordonsunderhåll', src: 's5-rubrik.mp3', image: 's5-bild.png', gapAfter: 1.4 },
-          { kind: 'body', src: 's5-brod.mp3', gapAfter: 1.0, lines: [
-            'Regelbundna kontroller av fordonets underhåll kan förhindra olyckor. Förutom att serva fordonet enligt tillverkarens rekommendationer vilar ett ansvar på dig som förare att kontrollera att fordonet är säkert att framföra.',
-            'Däckens mönsterdjup samt däcktryck är avgörande för fordonets väghållning inklusive bromsförmåga och behöver därför ses över kontinuerligt.',
-            'Kontrollera även att lyktor och bromsar fungerar som de ska. Samt var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.'
-          ] },
-
-          // ── Distraktioner: interaktiva, sekventiella siffror på förarmiljö-bilden ──
-          { kind: 'title', text: 'Distraktioner', src: 's6-rubrik.mp3', image: 'distraktion.png', gapAfter: 1.0 },
-          { kind: 'body', src: 's6-brod.mp3', gapAfter: 0.5, lines: [
-            'Distraktioner under körning är en vanlig orsak till att skador inträffar. Att använda mobiltelefon, knappa på infotainmentsystem eller äta mat gör att din uppmärksamhet på vägen och omgivningen försämras.'
-          ] },
-          { kind: 'hotspots', heading: 'För att undvika distraktioner', image: 'distraktion.png',
-            hint: 'Klicka på siffran i bilden – nästa visas när du klickat på den föregående.',
-            points: [
-              { x: 55, y: 57, title: 'Förbered resan', audio: 'd1.mp3',
-                text: 'Förbereda din resa genom att ställa in GPS, välja musik eller podcast innan du börjar köra.' },
-              { x: 60, y: 86, title: 'Telefonen', audio: 'd2.mp3',
-                text: 'Använda handsfree-utrustning eller fordonets uppkopplade lösning för telefonsamtal. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter från polisen. Allra helst ska du dock undvika helt att prata i telefon under färd då detta påverkar uppmärksamheten på trafiken.' },
-              { x: 72, y: 18, title: 'Ta pauser', audio: 'd3.mp3',
-                text: 'Ta regelbundna pauser och sträck på dig vid längre körningar, speciellt om du börjar känna dig trött. Trötthet leder till sämre koncentration, reaktion samt beslutsförmåga och ökar därmed risken för olycka.' },
-              { x: 38, y: 26, title: 'Fokus på vägen', audio: 'd4.mp3',
-                text: 'Aldrig släppa fokus på trafiken.' }
-            ] }
-        ]
-      },
-      {
-        type: 'truefalse',
-        heading: 'Sant eller falskt?',
-        statement: 'De allra flesta olyckorna i trafiken beror på mänskliga misstag.',
-        correct: true,
-        fb: 'Rätt. Utbildningen inleds med just detta – de allra flesta olyckor beror på mänskliga misstag, som ouppmärksamhet, att backa på något eller att missa döda vinkeln vid filbyte.'
-      },
-      {
-        type: 'quiz',
-        heading: 'Hastighet och stoppsträcka',
-        question: 'Vad innebär en högre hastighet enligt utbildningen?',
-        options: [
-          { text: 'Längre stoppsträcka, mindre tid att reagera och oftast allvarligare skador', correct: true, fb: 'Rätt. Högre hastighet ger längre stoppsträcka, mindre tid att reagera på oväntade situationer och gör att skadorna oftast blir allvarligare.' },
-          { text: 'Kortare stoppsträcka eftersom bromsarna arbetar hårdare', correct: false, fb: 'Nej, tvärtom. Högre hastighet ger längre stoppsträcka – inte kortare.' },
-          { text: 'Ingen skillnad så länge du har bra däck', correct: false, fb: 'Nej. Risken och stoppsträckan ökar med hastigheten – och vid nedsatt sikt och halka måste farten sänkas ytterligare.' },
-          { text: 'Mindre risk eftersom du snabbare lämnar farliga sträckor', correct: false, fb: 'Nej. Att köra över hastighetsgränsen ökar risken för olyckor och gör skadorna allvarligare.' }
-        ]
-      },
-      {
-        type: 'scenario',
-        heading: 'Scenario: Avstånd i regn',
-        intro: 'Det regnar och vägbanan är våt. Du kör bakom ett annat fordon på en landsväg.',
-        question: 'Hur bör du tänka kring säkerhetsavståndet?',
-        options: [
-          { text: 'Öka avståndet – det bör ökas både med hastigheten och vid dåliga väderförhållanden', correct: true, fb: 'Rätt. Säkerhetsavståndet bör ökas i förhållande till hastigheten och vid dåligt väder som regn, snö, dimma, halka eller lågt stående sol. För kort avstånd är den vanligaste orsaken till påkörningar bakifrån.' },
-          { text: 'Behåll samma avstånd som vid torrt väglag', correct: false, fb: 'Nej. Vid dåliga väderförhållanden behöver avståndet ökas – väta förlänger stoppsträckan.' },
-          { text: 'Minska avståndet så att du ser bättre genom regnet', correct: false, fb: 'Nej. Kortare avstånd ger mindre tid att reagera och är den vanligaste orsaken till påkörningar bakifrån.' },
-          { text: 'Avståndet spelar ingen roll om du håller hastigheten', correct: false, fb: 'Nej. Att hålla tillräckligt avstånd ger dig tid att reagera om något oväntat händer.' }
-        ]
-      },
-      {
-        type: 'scenario',
-        heading: 'Scenario: Telefonen ringer',
-        intro: 'Du är mitt i en körning när telefonen ringer. Du har handsfree i bilen men frestas att svara snabbt med mobilen i handen.',
-        question: 'Vad stämmer bäst med utbildningens råd om distraktioner?',
-        options: [
-          { text: 'Undvik helst samtal helt under färd; måste du prata, använd handsfree – att hålla mobilen i handen är förbjudet', correct: true, fb: 'Rätt. Allra helst bör du undvika att prata i telefon under färd. Måste du prata, använd handsfree eller fordonets uppkopplade lösning. Att hålla mobilen i handen och köra är förbjudet och kan ge böter.' },
-          { text: 'Det är okej att hålla mobilen så länge samtalet är kort', correct: false, fb: 'Nej. Att hålla mobilen i handen och samtidigt köra är förbjudet och kan medföra böter.' },
-          { text: 'Handsfree är lika bra som att vara helt samtalsfri – prata på', correct: false, fb: 'Inte riktigt. Handsfree är tillåtet, men allra helst bör du undvika att prata i telefon under färd eftersom det påverkar uppmärksamheten.' },
-          { text: 'Skicka ett kort SMS i stället för att svara', correct: false, fb: 'Nej. Att knappa på mobilen tar uppmärksamheten från vägen. Förbered det du kan innan resan och håll fokus på trafiken.' }
-        ]
       }
     ]
   },
@@ -532,8 +530,17 @@ Tack.
         ]
       },
       {
+        // Uppläst introsida före filmen (talsyntes – ingen inspelad röst)
+        type: 'video',
+        heading: 'Film – Farligt beteende bakom ratten',
+        ttsRead: true,
+        manus: [
+          'Du ska nu få se en film som visar farliga beteenden bakom ratten – hur många av dessa känner du själv igen dig i?'
+        ]
+      },
+      {
         type: 'embed',
-        heading: 'Film',
+        heading: 'Film – Farligt beteende bakom ratten',
         embedSrc: 'https://player.vimeo.com/video/1033245063?h=47e2ad1dea',
         embedTitle: 'vimeo-player'
       },
@@ -566,18 +573,6 @@ Tack.
         statement: 'Du bör anmäla skadan till ditt försäkringsbolag så snart som möjligt.',
         correct: true,
         fb: 'Rätt. Anmäl skadan till ditt försäkringsbolag så snart som möjligt. Företag som följer upp sina skador kan dessutom arbeta förebyggande och öka medvetenheten hos sina förare.'
-      },
-      {
-        type: 'order',
-        heading: 'Placera i rätt ordning',
-        instruction: 'Du är med om en allvarlig olycka. Tryck på stegen i den ordning de bör göras.',
-        items: [
-          { label: 'Ring 112 vid allvarliga skador', order: 1 },
-          { label: 'Dokumentera olyckan med bilder och anteckna tid, datum och plats', order: 2 },
-          { label: 'Skriv upp registreringsnummer och ta foto på motpartens körkort', order: 3 },
-          { label: 'Anmäl skadan till ditt försäkringsbolag', order: 4 }
-        ],
-        successFb: 'Vid allvarliga skador larmar du alltid 112 först. Därefter handlar det om att kunna påvisa vad som hände – dokumentera, anteckna motpartens uppgifter och anmäl skadan.'
       }
     ]
   },
@@ -722,7 +717,7 @@ Tack.
             { title: 'Kontrollera skadan', audio: 's1.mp3',
               text: 'Kontrollera skadan. Ett litet stenskott kan ofta lagas, men större sprickor kan kräva ett vindrutebyte.' },
             { title: 'Applicera stenskottsplåster', audio: 's2.mp3',
-              text: 'Applicera stenskottsplåster.' },
+              text: 'Applicera stenskottsplåster så snart som möjligt.' },
             { title: 'Reparera snarast', audio: 's3.mp3',
               text: 'Reparera stenskottet snarast hos en glasverkstad för att förhindra en större spricka i glaset som ej går att reparera. Att laga ett stenskott sparar både tid och pengar samt innebär en mindre belastning på miljön.' }
           ] }
@@ -845,24 +840,13 @@ Tack.
         fb: 'Rätt. Ett signalskyddande fodral eller en plåtlåda stör ut signalen utifrån och försvårar reläattacker, där tjuvar fångar upp och förstärker nyckelns signal.'
       },
       {
-        type: 'quiz',
-        heading: 'Vanligaste stöldskadan',
-        question: 'Vilken är den vanligaste typen av stöldskada enligt utbildningen?',
-        options: [
-          { text: 'Att något stjäls ur eller från ett fordon, till exempel ratt, airbag, navigationssystem eller strålkastare', correct: true, fb: 'Rätt. Den vanligaste stöldskadan är att något stjäls ur eller från fordonet – attraktiva delar är bland annat ratt, airbag, navigationssystem och strålkastare.' },
-          { text: 'Att hela fordonet körs i diket', correct: false, fb: 'Nej. Det handlar om stöld – den vanligaste stöldskadan är att något stjäls ur eller från fordonet.' },
-          { text: 'Att lacken repas på parkeringen', correct: false, fb: 'Nej. Det är en skadegörelse, inte den vanligaste stöldskadan, som är att något stjäls ur eller från fordonet.' },
-          { text: 'Att vindrutan spricker av kyla', correct: false, fb: 'Nej, det är en glasskada. Den vanligaste stöldskadan är att något stjäls ur eller från fordonet.' }
-        ]
-      },
-      {
         type: 'match',
         heading: 'Para ihop',
         instruction: 'Para ihop varje risk med den åtgärd som skyddar bäst mot den.',
         pairs: [
           { left: 'Reläattack mot keyless-nyckeln', right: 'Förvara nyckeln i ett signalskyddande fodral eller plåtlåda' },
           { left: 'Inbrott på mörk, undanskymd parkering', right: 'Parkera i garage eller på en väl upplyst plats med god insyn' },
-          { left: 'Stöld av fordonsdelar och utrustning', right: 'Stöldmärk fordonet och installera en spårsändare' },
+          { left: 'Stöld av fordon och fordonsutrustning', right: 'Stöldmärk fordonsdelar och installera en spårsändare' },
           { left: 'Tjuven utnyttjar ett olåst fordon', right: 'Lås alltid och kontrollera att fordonet faktiskt är låst' }
         ],
         successFb: 'Tillfället gör tjuven. Signalskydda nyckeln, parkera ljust, stöldmärk och spåra dina delar – och kontrollera alltid att bilen verkligen är låst.'
@@ -939,10 +923,10 @@ Tack.
       {
         type: 'slider',
         heading: 'Gissa värdet',
-        question: 'Dra reglaget till det minsta mönsterdjup som krävs på vinterdäck vid vinterväglag i Sverige.',
+        question: 'Dra reglaget till det minsta mönsterdjup som krävs på vinterdäck vid vinterväglag i Sverige (gäller personbilar och lätta lastbilar).',
         min: 1, max: 8, step: 1, unit: ' mm',
         start: 1, answer: 3, tolerance: 0,
-        fb: 'Vid vinterväglag krävs minst 3 mm mönsterdjup på vinterdäcken i Sverige. Bra mönsterdjup ger väghållning och bromsförmåga – kontrollera även lufttrycket.'
+        fb: 'Vid vinterväglag krävs minst 3 mm mönsterdjup på vinterdäcken för personbilar och lätta lastbilar i Sverige. Bra mönsterdjup ger väghållning och bromsförmåga – kontrollera även lufttrycket.'
       },
       {
         type: 'quiz',
@@ -1001,44 +985,14 @@ Tack.
         embedTitle: 'vimeo-player'
       },
       {
-        type: 'quiz',
-        heading: 'Nollvisionen',
-        question: 'Vad innebär Nollvisionen, som Sveriges riksdag beslutat ska vara grunden för trafiksäkerhetsarbetet?',
-        options: [
-          { text: 'Att på sikt ska ingen dödas eller skadas allvarligt inom vägtransportsystemet', correct: true, fb: 'Rätt. Nollvisionen innebär att på sikt ska ingen dödas eller skadas allvarligt i vägtransportsystemet.' },
-          { text: 'Att alla fordon ska vara utsläppsfria', correct: false, fb: 'Nej. Nollvisionen handlar om att ingen ska dödas eller skadas allvarligt i trafiken – inte om utsläpp.' },
-          { text: 'Att antalet olyckor ska halveras varje år', correct: false, fb: 'Nej. Visionen är att på sikt ska ingen dödas eller skadas allvarligt – inte en bestämd årlig minskning.' },
-          { text: 'Att hastighetsgränserna ska tas bort', correct: false, fb: 'Nej, tvärtom. Nollvisionen syftar till att ingen ska dödas eller skadas allvarligt i trafiken.' }
-        ]
-      },
-      {
-        type: 'truefalse',
-        heading: 'Sant eller falskt?',
-        statement: 'Det enskilt största ansvaret för trafiksäkerheten vilar på myndigheterna, inte på den enskilda föraren.',
-        correct: false,
-        fb: 'Fel. Insatser görs i samarbete mellan myndigheter, organisationer och företag – men i slutändan vilar det enskilt största ansvaret på varje trafikant att individuellt bidra till förbättrad säkerhet.'
-      },
-      {
-        type: 'match',
-        heading: 'Para ihop',
-        instruction: 'Koppla ihop varje avsnitt i utbildningen med ett av dess viktigaste råd.',
-        pairs: [
-          { left: 'Grundläggande trafiksäkerhet', right: 'Håll säkerhetsavstånd och anpassa farten' },
-          { left: 'Eco-driving', right: 'Kör mjukt och förutseende – men säkerheten går först' },
-          { left: 'Viltolyckor', right: 'Bromsa kontrollerat och räkna med flockdjur' },
-          { left: 'Stöldskador', right: 'Lås alltid och lämna inget stöldbegärligt framme' }
-        ],
-        successFb: 'Varje avsnitt har sitt kärnbudskap – tillsammans gör de dig till en säkrare förare.'
-      },
-      {
-        type: 'quiz',
-        heading: 'Vem bär ansvaret?',
-        question: 'Var vilar i slutändan det enskilt största ansvaret för trafiksäkerheten?',
-        options: [
-          { text: 'På varje enskild trafikant som individuellt bidrar till förbättrad säkerhet', correct: true, fb: 'Rätt. Insatser görs i samarbete mellan myndigheter, organisationer och företag – men i slutändan vilar det största ansvaret på varje enskild trafikant.' },
-          { text: 'Enbart på myndigheterna och Trafikverket', correct: false, fb: 'Nej. Myndigheter bidrar, men det enskilt största ansvaret vilar på varje trafikant.' },
-          { text: 'På fordonstillverkarna och deras säkerhetssystem', correct: false, fb: 'Nej. Tekniken hjälper, men ansvaret ligger ytterst på varje förare.' },
-          { text: 'På försäkringsbolagen', correct: false, fb: 'Nej. Försäkringen träder in vid skada, men ansvaret för säkerheten vilar på varje trafikant.' }
+        // Uppläst avslutningssida (talsyntes – ingen inspelad röst)
+        type: 'video',
+        heading: 'Utbildningen är genomförd',
+        ttsRead: true,
+        manus: [
+          'Du har nu genomfört utbildningen "Bli en säkrare förare i trafiken".',
+          'Vi hoppas att du tar med dig nya kunskaper från denna utbildning och att du praktiserar dessa i din vardag vid varje tillfälle du vistas i trafiken.',
+          'Din insats har betydelse. Var med och bidra till en säkrare framtid – både för dig själv och dina medtrafikanter.'
         ]
       }
     ]
