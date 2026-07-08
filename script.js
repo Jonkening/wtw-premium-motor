@@ -336,6 +336,7 @@ function renderRoad() {
 let _captionTimer = null;
 let _seqTimer = null;
 let _seqAudio = null;
+let _startDelayTimer = null;   // kort paus innan modulens uppläsning startar
 // Fristående Audio-objekt (checklista, sifferpunkter, reveal) skapas med
 // `new Audio()` och hamnar inte i DOM:en – de måste spåras för att kunna
 // stoppas vid navigering/utloggning, annars fortsätter ljudet spela.
@@ -344,6 +345,7 @@ function trackAudio(a) { if (a) _extraAudios.push(a); return a; }
 function stopCaptionTimer() {
   if (_captionTimer) { clearTimeout(_captionTimer); _captionTimer = null; }
   if (_seqTimer) { clearTimeout(_seqTimer); _seqTimer = null; }
+  if (_startDelayTimer) { clearTimeout(_startDelayTimer); _startDelayTimer = null; }
   if (_seqAudio) { try { _seqAudio.pause(); } catch (_) {} _seqAudio = null; }
 }
 
@@ -800,7 +802,7 @@ function renderVideo(step, container, mIdx, sIdx) {
 
         // Lyckas inte autoplay (ljud kräver ofta en användargest) visas en
         // engångsknapp för att starta uppläsningen.
-        audioEl.play().catch(() => {
+        const startPlayback = () => audioEl.play().catch(() => {
           const gate = document.createElement('button');
           gate.type = 'button';
           gate.className = 'video-play-gate';
@@ -811,6 +813,9 @@ function renderVideo(step, container, mIdx, sIdx) {
           });
           stage.appendChild(gate);
         });
+        // Kort paus (~0,5s) innan uppläsningen börjar – samma buffert som övriga
+        // moduler. Timern spåras och avbryts om man lämnar steget under pausen.
+        _startDelayTimer = setTimeout(() => { _startDelayTimer = null; startPlayback(); }, 500);
       }
     } else if (videoEl && captionMode) {
       // No audio track yet: the muted video loops as a backdrop while the manus
@@ -1582,7 +1587,11 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
     // spelas automatiskt förbi så att berättarrösten kan flöda igenom.
     enableContinue();
   }
-  playClip(0);
+  // Kort paus (~0,5s) innan uppläsningen börjar – så man hinner läsa in sig och
+  // för att undvika att autoplay startar innan sidan/ljudet hunnit bli redo på
+  // trögt internet. Timern spåras (_startDelayTimer) och avbryts om man lämnar
+  // steget under pausen.
+  _startDelayTimer = setTimeout(() => { _startDelayTimer = null; playClip(0); }, 500);
 }
 
 // ─── Interactive reveal scene (numbered clue hotspots) ─────────
@@ -2767,11 +2776,28 @@ function gotoStep(m, s) {
   navRender();
 }
 
+let _moduleTransitioning = false;
 function gotoNextModule(m) {
   RETRY = null;
   STATE.pos = (m + 1 < COURSE.length) ? { m: m + 1, s: 0 } : { m: COURSE.length, s: 0 };
   saveState();
-  navRender();
+  // Kort laddningspaus (~0,5s) innan modulen visas: ger nästa moduls assets
+  // (ljud/bilder/video) tid att börja laddas på trögt internet och undviker
+  // race-buggar vid modulstart. En spinner visas under tiden.
+  stopAllAudio();
+  _moduleTransitioning = true;
+  const main = document.getElementById('main-content');
+  main.innerHTML = '<div class="module-loading"><div class="module-spinner" role="status" aria-label="Laddar nästa modul"></div></div>';
+  renderRoad();
+  renderPanelList();
+  document.getElementById('btn-continue').disabled = true;
+  document.getElementById('btn-back').style.visibility = 'hidden';
+  main.scrollTop = 0;
+  window.scrollTo(0, 0);
+  setTimeout(() => {
+    _moduleTransitioning = false;
+    navRender();
+  }, 500);
 }
 
 // Startar (eller startar om) omtagning av en moduls felsvar via popup.
@@ -2808,6 +2834,7 @@ function showRetryModal(onRetry) {
 
 // Continue button
 document.getElementById('btn-continue').addEventListener('click', () => {
+  if (_moduleTransitioning) return;   // ignorera klick under modul-laddningen
   const { m, s } = STATE.pos;
   const mod = COURSE[m];
 
@@ -2840,6 +2867,7 @@ document.getElementById('btn-continue').addEventListener('click', () => {
 
 // Back button
 document.getElementById('btn-back').addEventListener('click', () => {
+  if (_moduleTransitioning) return;   // ignorera klick under modul-laddningen
   const { m, s } = STATE.pos;
   // I omtagningsläge är Tillbaka dolt (forward-only flöde) – gör inget.
   if (RETRY && RETRY.m === m) return;
@@ -2891,7 +2919,7 @@ function renderCompletion() {
     </div>
   `;
 
-  document.getElementById('btn-print-cert').addEventListener('click', printCertificate);
+  document.getElementById('btn-print-cert').addEventListener('click', downloadCertificate);
   document.getElementById('btn-restart').addEventListener('click', () => {
     STATE.pos  = { m: 0, s: 0 };
     STATE.done = [];
@@ -2909,15 +2937,61 @@ function renderCompletion() {
 
 // ─── Certificate ──────────────────────────────────────────────
 
-function printCertificate() {
+// Laddar ner intyget som en riktig PDF-fil (via jsPDF, inbäddat lokalt i
+// assets/vendor). Faller tillbaka på utskriftsdialogen om biblioteket saknas.
+function downloadCertificate() {
   const { name, company } = STATE.user;
   const dateStr = new Date().toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' });
-  const safeName = String(name || 'deltagare').replace(/[<>:"/\\|?*]+/g, '').trim();
+  const safeName = String(name || 'deltagare').replace(/[<>:"/\\|?*]+/g, '').trim() || 'deltagare';
 
-  // Öppnar intyget i ett eget fönster och startar utskriftsdialogen, där man
-  // väljer "Spara som PDF" för att ladda ner det. Dokumenttiteln blir förslag
-  // på filnamn. Fungerar utan externa bibliotek (även via file://).
+  const JsPDF = window.jspdf && window.jspdf.jsPDF;
+  if (!JsPDF) { printCertificateFallback(name, company, dateStr, safeName); return; }
+
+  const doc = new JsPDF({ unit: 'pt', format: 'a4' });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const cx = W / 2;
+  const purple = [88, 44, 131], ink = [26, 31, 54], gray = [107, 114, 128], slate = [55, 65, 81];
+
+  // Dekorativ ram
+  doc.setDrawColor(...purple); doc.setLineWidth(1.5);
+  doc.rect(34, 34, W - 68, H - 68);
+  doc.setLineWidth(0.5);
+  doc.rect(42, 42, W - 84, H - 84);
+
+  const centered = (txt, y, size, style, color, spacing) => {
+    doc.setFont('helvetica', style || 'normal');
+    doc.setFontSize(size);
+    doc.setTextColor(...(color || ink));
+    doc.text(txt, cx, y, spacing ? { align: 'center', charSpace: spacing } : { align: 'center' });
+  };
+
+  centered('WTW  |  WILLIS PREMIUM MOTOR', 118, 11, 'bold', purple, 1.5);
+  centered('Kursintyg', 172, 34, 'bold', ink);
+  centered('Bli en säkrare förare i trafiken', 200, 14, 'normal', gray);
+  centered('Detta intygar att', 268, 13, 'normal', slate);
+  centered(name, 308, 26, 'bold', ink);
+
+  // Linje under namnet
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(26);
+  const nameW = doc.getTextWidth(name);
+  doc.setDrawColor(...purple); doc.setLineWidth(1.5);
+  doc.line(cx - nameW / 2 - 12, 320, cx + nameW / 2 + 12, 320);
+
+  centered('Företag: ' + company, 358, 13, 'normal', slate);
+  centered('Datum: ' + dateStr, 380, 13, 'normal', slate);
+
+  centered('har genomfört kursen', 440, 13, 'normal', gray);
+  centered('"Bli en säkrare förare i trafiken"', 462, 13, 'italic', gray);
+  centered('– en skadeförebyggande utbildning av WTW | Willis Premium Motor.', 484, 13, 'normal', gray);
+
+  doc.save('Kursintyg - ' + safeName + '.pdf');
+}
+
+// Fallback (om jsPDF inte skulle laddas): öppnar intyget och utskriftsdialogen.
+function printCertificateFallback(name, company, dateStr, safeName) {
   const win = window.open('', '_blank');
+  if (!win) { alert('Kunde inte öppna intyget – tillåt popup-fönster och försök igen.'); return; }
   win.document.write(`<!DOCTYPE html>
 <html lang="sv"><head>
 <meta charset="UTF-8">
