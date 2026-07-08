@@ -9,6 +9,16 @@
 const STORAGE_KEY = 'wtw_motor_training_v1';
 const ADMIN_PW    = 'wtw-admin';
 
+// ─── Lokalt testläge (fri navigering) ─────────────────────────
+// Aktivt ENDAST när sidan körs lokalt: direkt från fil (file://) eller på
+// localhost/127.0.0.1. På den publicerade länken (t.ex. github.io) är det
+// alltid av, så slutanvändare kan aldrig hoppa fram. I testläge låses
+// Fortsätt aldrig, framåtspolning tillåts och alla moduler blir klickbara.
+const DEV_MODE = (typeof location !== 'undefined') && (
+  location.protocol === 'file:' ||
+  ['localhost', '127.0.0.1', ''].includes(location.hostname)
+);
+
 // ─── State ────────────────────────────────────────────────────
 
 const defaultState = () => ({
@@ -622,7 +632,7 @@ function buildNarrationBar(audioEl, hooks = {}) {
     const d = tl.duration(); if (!d) return;
     syncMax();                               // säkra mot event-strypning
     let target = (range.value / 1000) * d;
-    if (target > maxReached) {               // framåtspolning blockerad
+    if (!DEV_MODE && target > maxReached) {   // framåtspolning blockerad (ej i testläge)
       target = maxReached;
       range.value = Math.round((target / d) * 1000);
     }
@@ -2681,6 +2691,7 @@ function pulseContinueBtn() {
 }
 
 function disableContinue() {
+  if (DEV_MODE) return;   // lokalt testläge: Fortsätt är aldrig spärrad
   document.getElementById('btn-continue').disabled = true;
 }
 
@@ -2704,7 +2715,9 @@ function updateFooter() {
     && !step.audioSrc
     && !step.audioSequence
     && !step.ttsRead;   // upplästa sidor gate:as tills talsyntesen läst klart
-  if (alreadyDone) {
+  if (DEV_MODE) {
+    enableContinue();          // lokalt testläge: Fortsätt alltid upplåst
+  } else if (alreadyDone) {
     enableContinue();
   } else if (videoAutoUnlocks) {
     enableContinue();
@@ -2813,8 +2826,9 @@ document.getElementById('btn-continue').addEventListener('click', () => {
   }
 
   // Vid modulslut: kräv att alla frågor i modulen är rätt innan man går vidare.
+  // (I lokalt testläge hoppas kontrollen över så man kan bläddra fritt.)
   const isLastStep = (s + 1 >= mod.steps.length);
-  if (isLastStep) {
+  if (isLastStep && !DEV_MODE) {
     const wrong = moduleWrongSteps(m);
     if (wrong.length > 0) { startRetry(m, wrong); return; }
   }
@@ -2867,12 +2881,11 @@ function renderCompletion() {
       <div class="completion-badge">🏆</div>
       <h2>Utbildningen genomförd!</h2>
       <p>
-        Grattis, ${STATE.user.name}! Du har slutfört alla ${COURSE.length} moduler i
-        "Bli en säkrare förare i trafiken".<br>
-        Ditt resultat på frågorna: <strong>${score} %</strong> rätt (${correct} av ${interactive} frågor).
+        Grattis, ${STATE.user.name}! Du har slutfört utbildningen
+        "Bli en säkrare förare i trafiken".
       </p>
       <div class="completion-actions">
-        <button class="btn btn-primary" id="btn-print-cert">Skriv ut kursintyg</button>
+        <button class="btn btn-primary" id="btn-print-cert">Ladda ner kursintyg (PDF)</button>
         <button class="btn btn-ghost" id="btn-restart">Börja om utbildningen</button>
       </div>
     </div>
@@ -2897,17 +2910,18 @@ function renderCompletion() {
 // ─── Certificate ──────────────────────────────────────────────
 
 function printCertificate() {
-  const { name, company, startedAt } = STATE.user;
-  const interactive = STATE.attempts.length;
-  const correct     = STATE.attempts.filter(a => a.correct).length;
-  const score       = interactive ? Math.round((correct / interactive) * 100) : 100;
-  const dateStr     = new Date().toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' });
+  const { name, company } = STATE.user;
+  const dateStr = new Date().toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' });
+  const safeName = String(name || 'deltagare').replace(/[<>:"/\\|?*]+/g, '').trim();
 
+  // Öppnar intyget i ett eget fönster och startar utskriftsdialogen, där man
+  // väljer "Spara som PDF" för att ladda ner det. Dokumenttiteln blir förslag
+  // på filnamn. Fungerar utan externa bibliotek (även via file://).
   const win = window.open('', '_blank');
   win.document.write(`<!DOCTYPE html>
 <html lang="sv"><head>
 <meta charset="UTF-8">
-<title>Kursintyg – ${name}</title>
+<title>Kursintyg - ${safeName}</title>
 <style>
   body{font-family:Georgia,serif;max-width:680px;margin:60px auto;color:#1A1F36;text-align:center;}
   .brand{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#582C83;margin-bottom:32px;}
@@ -2915,8 +2929,7 @@ function printCertificate() {
   .sub{font-size:16px;color:#6B7280;margin-bottom:40px;}
   .name{font-size:28px;font-weight:bold;border-bottom:2px solid #582C83;display:inline-block;padding-bottom:4px;margin:16px 0;}
   .details{font-size:15px;line-height:2;color:#374151;margin-top:24px;}
-  .score{font-size:20px;font-weight:bold;color:#582C83;margin:24px 0;}
-  .footer{font-size:12px;color:#9CA3AF;margin-top:48px;}
+  .statement{font-size:14px;color:#6B7280;margin-top:28px;}
   @media print{body{margin:40px;}}
 </style>
 </head><body>
@@ -2927,14 +2940,11 @@ function printCertificate() {
 <div class="name">${name}</div>
 <div class="details">
   Företag: <strong>${company}</strong><br>
-  Datum: <strong>${dateStr}</strong><br>
-  Kursens längd: <strong>${COURSE.length} moduler</strong>
+  Datum: <strong>${dateStr}</strong>
 </div>
-<div class="score">Resultat: ${score} % rätt (${correct}/${interactive} frågor)</div>
-<p style="font-size:14px;color:#6B7280;">har genomfört och godkänts i kursen<br>
+<p class="statement">har genomfört kursen<br>
 <em>"Bli en säkrare förare i trafiken"</em><br>
 – en skadeförebyggande utbildning av WTW | Willis Premium Motor.</p>
-<div class="footer">Intyget är utfärdat ${dateStr} och gäller som bevis på genomförd utbildning.</div>
 </body></html>`);
   win.document.close();
   win.focus();
@@ -2969,7 +2979,7 @@ function renderPanelList() {
   COURSE.forEach((mod, mIdx) => {
     const isActive  = mIdx === m;
     const isDone    = mIdx < m || allModuleStepsDone(mIdx);
-    const isLocked  = mIdx > m;
+    const isLocked  = !DEV_MODE && mIdx > m;   // testläge: alla moduler klickbara
     const li = document.createElement('li');
     li.className = 'panel-module-item' + (isActive ? ' active' : '') + (isLocked ? ' locked' : '');
 
@@ -3253,6 +3263,17 @@ function makeBtn(text, cls) {
 }
 
 // ─── Boot ─────────────────────────────────────────────────────
+
+// Lokalt testläge: liten markör längst ned så det är tydligt att fri
+// navigering är på – syns aldrig på den publicerade länken.
+if (DEV_MODE) {
+  const badge = document.createElement('div');
+  badge.id = 'dev-badge';
+  badge.textContent = '🔓 Lokalt testläge – fri navigering';
+  badge.title = 'Aktivt endast lokalt (file:// eller localhost). På den publicerade länken är navigeringen låst som vanligt.';
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(badge));
+  if (document.body) document.body.appendChild(badge);
+}
 
 loadState();
 route();

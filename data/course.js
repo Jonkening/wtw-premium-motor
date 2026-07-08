@@ -31,13 +31,18 @@ const COURSE = [
         audioDuration: 83.1,
         lockPlayback: true,                    // ingen paus/spolning – spelas upp i ett svep
         suggestion: 'En välkomnande bild med väg som sträcker sig framåt i solnedgång',
-        // t = sekund då varje block börjar talas (tajmat mot pauserna i intro.mp3)
+        // t = sekund då varje mening börjar talas (tajmat mot pauserna i intro.mp3).
+        // Varje mening ligger ensam på sin egen bildruta.
         manus: [
           { title: 'Välkommen till "Bli en säkrare förare i trafiken".', t: 0 },
-          { t: 4.4,  text: 'Denna utbildning är framtagen med ett tydligt syfte: Att informera, utbilda och inspirera dig till att bli en bättre och säkrare förare i trafiken. Genom att följa de råd och riktlinjer som presenteras här bidrar du inte bara till din egen säkerhet utan även till ökad säkerhet för alla som delar vägarna med dig.' },
-          { t: 25.9, text: 'Du kommer i den här utbildningen att få praktiska tips och råd för hur risker i trafiken kan minimeras genom ansvarsfullt och säkert körbeteende. Du kommer även att få större förståelse för varför skador inträffar och hur du som individ kan bidra till en tryggare trafikmiljö.' },
-          { t: 44.1, text: 'Att vara en säker förare är inte bara en fråga om att följa trafikregler. Det handlar även om att vara medveten om sin omgivning, kunna förutse potentiella faror och vidta åtgärder för att undvika dessa.' },
-          { t: 57.8, text: 'Varje år leder trafikolyckor i Sverige till tusentals allvarligt skadade och hundratals omkomna, många av dessa tragedier skulle kunna undvikas med större fokus på trafiksäkerhet. Genom att förbättra vår kunskap och vårt beteende kan vi alla bidra till en betydande minskning av antalet olyckor och samtidigt rädda liv.' },
+          { t: 4.4,  text: 'Denna utbildning är framtagen med ett tydligt syfte: Att informera, utbilda och inspirera dig till att bli en bättre och säkrare förare i trafiken.' },
+          { t: 14.6, text: 'Genom att följa de råd och riktlinjer som presenteras här bidrar du inte bara till din egen säkerhet utan även till ökad säkerhet för alla som delar vägarna med dig.' },
+          { t: 25.9, text: 'Du kommer i den här utbildningen att få praktiska tips och råd för hur risker i trafiken kan minimeras genom ansvarsfullt och säkert körbeteende.' },
+          { t: 35.5, text: 'Du kommer även att få större förståelse för varför skador inträffar och hur du som individ kan bidra till en tryggare trafikmiljö.' },
+          { t: 44.1, text: 'Att vara en säker förare är inte bara en fråga om att följa trafikregler.' },
+          { t: 49.1, text: 'Det handlar även om att vara medveten om sin omgivning, kunna förutse potentiella faror och vidta åtgärder för att undvika dessa.' },
+          { t: 57.8, text: 'Varje år leder trafikolyckor i Sverige till tusentals allvarligt skadade och hundratals omkomna, många av dessa tragedier skulle kunna undvikas med större fokus på trafiksäkerhet.' },
+          { t: 69.5, text: 'Genom att förbättra vår kunskap och vårt beteende kan vi alla bidra till en betydande minskning av antalet olyckor och samtidigt rädda liv.' },
           { t: 78.5, text: 'Din insats har betydelse – var med och bidra till en säkrare framtid.' }
         ]
       },
