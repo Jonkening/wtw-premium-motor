@@ -535,10 +535,12 @@ Tack.
         ]
       },
       {
-        // Uppläst introsida före filmen (talsyntes – ingen inspelad röst)
+        // Uppläst introsida före filmen (inspelad röst)
         type: 'video',
         heading: 'Film – Farligt beteende bakom ratten',
-        ttsRead: true,
+        audioSrc: 'assets/vidolycka/film-intro.mp3',
+        audioDuration: 6.3,
+        lockPlayback: true,
         manus: [
           'Du ska nu få se en film som visar farliga beteenden bakom ratten – hur många av dessa känner du själv igen dig i?'
         ]
@@ -990,14 +992,17 @@ Tack.
         embedTitle: 'vimeo-player'
       },
       {
-        // Uppläst avslutningssida (talsyntes – ingen inspelad röst)
+        // Uppläst avslutningssida (inspelad röst)
         type: 'video',
         heading: 'Utbildningen är genomförd',
-        ttsRead: true,
+        audioSrc: 'assets/summary/slut.mp3',
+        audioDuration: 22.2,
+        lockPlayback: true,
         manus: [
           'Du har nu genomfört utbildningen "Bli en säkrare förare i trafiken".',
           'Vi hoppas att du tar med dig nya kunskaper från denna utbildning och att du praktiserar dessa i din vardag vid varje tillfälle du vistas i trafiken.',
-          'Din insats har betydelse. Var med och bidra till en säkrare framtid – både för dig själv och dina medtrafikanter.'
+          'Din insats har betydelse.',
+          'Var med och bidra till en säkrare framtid – både för dig själv och dina medtrafikanter.'
         ]
       }
     ]
