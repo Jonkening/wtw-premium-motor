@@ -1001,7 +1001,8 @@ Tack.
         manus: [
           'Du har nu genomfört utbildningen "Bli en säkrare förare i trafiken".',
           'Vi hoppas att du tar med dig nya kunskaper från denna utbildning och att du praktiserar dessa i din vardag vid varje tillfälle du vistas i trafiken.',
-          'Din insats har betydelse.',
+          // Explicit tid: byt ~0,2s tidigare än den automatiska tajmningen (14,6s)
+          { text: 'Din insats har betydelse.', t: 14.4 },
           'Var med och bidra till en säkrare framtid – både för dig själv och dina medtrafikanter.'
         ]
       }
