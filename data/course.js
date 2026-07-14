@@ -30,6 +30,7 @@ const COURSE = [
         audioSrc: 'assets/audio/intro.mp3',   // berättarröst – styr textremsorna och låser uppspelningen
         audioDuration: 83.1,
         lockPlayback: true,                    // ingen paus/spolning – spelas upp i ett svep
+        startGate: true,                       // första filmen startar först när man klickar (kastas ej in direkt)
         suggestion: 'En välkomnande bild med väg som sträcker sig framåt i solnedgång',
         // t = sekund då varje mening börjar talas (tajmat mot pauserna i intro.mp3).
         // Varje mening ligger ensam på sin egen bildruta.
@@ -539,7 +540,7 @@ Tack.
         type: 'video',
         heading: 'Film – Farligt beteende bakom ratten',
         audioSrc: 'assets/vidolycka/film-intro.mp3',
-        audioDuration: 6.3,
+        audioDuration: 8.3,
         lockPlayback: true,
         manus: [
           'Du ska nu få se en film som visar farliga beteenden bakom ratten – hur många av dessa känner du själv igen dig i?'
@@ -549,7 +550,8 @@ Tack.
         type: 'embed',
         heading: 'Film – Farligt beteende bakom ratten',
         embedSrc: 'https://player.vimeo.com/video/1033245063?h=47e2ad1dea',
-        embedTitle: 'vimeo-player'
+        embedTitle: 'vimeo-player',
+        embedAutoplay: true            // startar automatiskt ~0,5s efter att sidan öppnats
       },
       {
         type: 'scenario',

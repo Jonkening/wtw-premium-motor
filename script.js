@@ -477,7 +477,7 @@ function renderEmbed(step, container, mIdx, sIdx) {
     enableContinue();
   } : null;
 
-  if (hasSubs || mustWatch) {
+  if (hasSubs || mustWatch || step.embedAutoplay) {
     setupVimeoPlayer(iframe, step, subEl, onEnded);
   }
 }
@@ -545,6 +545,11 @@ function setupVimeoPlayer(iframe, step, subEl, onEnded) {
       try { player.unload(); } catch (_) {}
       if (onEnded) onEnded();
     });
+    // Auto-start ~0,5s efter att sidan öppnats (best-effort – blockeras autoplay
+    // av webbläsaren visar Vimeo sin egen play-knapp).
+    if (step.embedAutoplay) {
+      setTimeout(() => { if (iframe.isConnected) player.play().catch(() => {}); }, 500);
+    }
   }).catch(() => {
     // Kunde inte ladda Vimeo-API (t.ex. offline) – lås inte fast användaren.
     if (onEnded) onEnded();
@@ -800,22 +805,31 @@ function renderVideo(step, container, mIdx, sIdx) {
         });
         container.appendChild(narrBar);
 
-        // Lyckas inte autoplay (ljud kräver ofta en användargest) visas en
-        // engångsknapp för att starta uppläsningen.
-        const startPlayback = () => audioEl.play().catch(() => {
+        // Startknapp (visas om autoplay blockeras, eller alltid när step.startGate
+        // är satt så att man aktivt startar första filmen i stället för att kastas in).
+        const showGate = () => {
+          if (stage.querySelector('.video-play-gate')) return;
           const gate = document.createElement('button');
           gate.type = 'button';
           gate.className = 'video-play-gate';
-          gate.setAttribute('aria-label', 'Spela introduktionen');
-          gate.innerHTML = '<span class="vpg-icon">▶</span><span class="vpg-label">Spela introduktionen</span>';
+          gate.setAttribute('aria-label', 'Starta introduktionen');
+          gate.innerHTML = '<span class="vpg-icon">▶</span><span class="vpg-label">Starta introduktionen</span>';
           gate.addEventListener('click', () => {
             audioEl.play().then(() => gate.remove()).catch(() => {});
           });
           stage.appendChild(gate);
-        });
-        // Kort paus (~0,5s) innan uppläsningen börjar – samma buffert som övriga
-        // moduler. Timern spåras och avbryts om man lämnar steget under pausen.
-        _startDelayTimer = setTimeout(() => { _startDelayTimer = null; startPlayback(); }, 500);
+        };
+        if (step.startGate) {
+          // Deliberat start: visa knappen direkt, spela inte upp automatiskt.
+          showGate();
+        } else {
+          // Kort paus (~0,5s) innan uppläsningen börjar – samma buffert som övriga
+          // moduler. Timern spåras och avbryts om man lämnar steget under pausen.
+          _startDelayTimer = setTimeout(() => {
+            _startDelayTimer = null;
+            audioEl.play().catch(showGate);
+          }, 500);
+        }
       }
     } else if (videoEl && captionMode) {
       // No audio track yet: the muted video loops as a backdrop while the manus

@@ -2974,7 +2974,8 @@ tr:last-child td { border-bottom: none; }
   .reveal-active { flex-basis: auto; min-height: 140px; }
   .reveal-hotspot { width: 32px; height: 32px; font-size: 14px; border-width: 2px; }
   .linear-nav { padding: 0 12px; gap: 8px; height: 56px; }
-  .nav-brand-text { display: none; }
+  /* Loggan är borttagen – visa märkestexten även på mobil (annars tom header) */
+  .nav-brand-text { font-size: 13px; }
   .nav-brand-client { display: none !important; }
   .nav-user { display: none; }
   .btn-modules { padding: 5px 8px; font-size: 12px; }
