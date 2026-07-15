@@ -19,6 +19,52 @@ const DEV_MODE = (typeof location !== 'undefined') && (
   ['localhost', '127.0.0.1', ''].includes(location.hostname)
 );
 
+// ─── Kundlänkar (WTW admin) ───────────────────────────────────
+// Admin skapar kundlänkar som är SJÄLVBÄRANDE: kundens namn + kortkod ligger
+// kodade i själva länken (?kund=…), så länken fungerar för vem som helst utan
+// backend. När appen öppnas med en sådan länk injiceras kunden i COMPANIES så
+// att inloggningskoden blir giltig och kundens namn visas som branding.
+const ADMIN_CUSTOMERS_KEY = 'wtw_admin_customers_v1';
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+function appBaseUrl() { return location.href.split('?')[0].split('#')[0]; }
+function b64encode(s) { return btoa(unescape(encodeURIComponent(s))); }
+function b64decode(s) { try { return decodeURIComponent(escape(atob(s))); } catch (_) { return null; } }
+
+function customerLink(code, name) {
+  const payload = b64encode(JSON.stringify({ c: code, n: name }));
+  return appBaseUrl() + '?kund=' + encodeURIComponent(payload);
+}
+
+function loadCustomers() {
+  try { return JSON.parse(localStorage.getItem(ADMIN_CUSTOMERS_KEY)) || []; } catch (_) { return []; }
+}
+function saveCustomers(list) {
+  try { localStorage.setItem(ADMIN_CUSTOMERS_KEY, JSON.stringify(list)); } catch (_) {}
+}
+
+let URL_CUSTOMER = null;
+function applyUrlCustomer() {
+  const raw = new URLSearchParams(location.search).get('kund');
+  if (!raw) return null;
+  const json = b64decode(decodeURIComponent(raw));
+  if (!json) return null;
+  let data; try { data = JSON.parse(json); } catch (_) { return null; }
+  if (!data || !data.c || !data.n) return null;
+  const code = String(data.c).trim().toUpperCase();
+  const cust = {
+    id: 'kund-' + code.toLowerCase(),
+    name: data.n,
+    code,
+    welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken". Pausa när du vill – dina framsteg sparas automatiskt.'
+  };
+  if (typeof COMPANIES !== 'undefined') COMPANIES[code] = cust;   // gör inloggningskoden giltig
+  URL_CUSTOMER = cust;
+  return cust;
+}
+
 // ─── State ────────────────────────────────────────────────────
 
 const defaultState = () => ({
@@ -84,6 +130,10 @@ function route() {
     showView('admin');
     return;
   }
+  // En kundlänk för en ANNAN kund öppnades → börja om med den kunden
+  if (URL_CUSTOMER && STATE.user && STATE.user.code !== URL_CUSTOMER.code) {
+    STATE.user = null;
+  }
   if (STATE.user) {
     if (!STATE.user.acknowledgedStart) {
       showView('start');
@@ -100,7 +150,27 @@ function route() {
     }
   } else {
     showView('login');
+    applyLoginCustomerPrefill();
   }
+}
+
+// Förifyll + lås inloggningskoden när appen öppnats via en kundlänk, så att
+// kundens medarbetare bara behöver skriva sitt namn.
+function applyLoginCustomerPrefill() {
+  if (!URL_CUSTOMER) return;
+  const codeEl = document.getElementById('lf-code');
+  if (codeEl) {
+    codeEl.value = URL_CUSTOMER.code;
+    codeEl.readOnly = true;
+    codeEl.classList.add('prefilled');
+  }
+  const lead = document.querySelector('#view-login .lead');
+  if (lead) lead.innerHTML = `Du är inbjuden av <strong>${escapeHtml(URL_CUSTOMER.name)}</strong>. Skriv ditt namn och starta utbildningen <strong>"Bli en säkrare förare i trafiken"</strong>.`;
+  const hint = document.querySelector('#view-login .hint');
+  if (hint) hint.style.display = 'none';
+  if (typeof refreshLoginState === 'function') refreshLoginState();
+  const nameEl = document.getElementById('lf-name');
+  if (nameEl) setTimeout(() => nameEl.focus(), 50);
 }
 
 // ─── Login ────────────────────────────────────────────────────
@@ -3119,173 +3189,179 @@ if (adminLoginForm) {
   });
 }
 
-let ADMIN_FILTER = 'all';   // 'all' | companyId
+// Register över tillgängliga utbildningar (i framtiden byggda via Utbildningsbyggaren)
+const BUILDER_URL = 'https://jonkening.github.io/utbildningsbyggare/';
+const TRAININGS = [
+  { id: 'motor', name: 'Bli en säkrare förare i trafiken', desc: 'Skadeförebyggande motorutbildning · 9 moduler', status: 'Publicerad', live: true }
+];
+let ADMIN_TRAINING = 'motor';   // vald utbildning i konsolen
 
 function renderAdminDashboard(container) {
   const allSessions = STATE.sessions || [];
-  const companies   = allCompanies();
+  const customers   = loadCustomers().filter(c => c.trainingId === ADMIN_TRAINING);
+  const training    = TRAININGS.find(t => t.id === ADMIN_TRAINING) || TRAININGS[0];
 
-  // Apply company filter
-  const sessions = ADMIN_FILTER === 'all'
-    ? allSessions
-    : allSessions.filter(s => s.companyId === ADMIN_FILTER);
-
-  // Aggregate attempts across all filtered sessions
+  // Sessioner för vald utbildning (just nu har vi en utbildning → alla sessioner)
+  const sessions = allSessions;
   const attempts = sessions.flatMap(s => s.attempts || []);
-
-  const total       = totalSteps();
   const interactive = attempts.length;
   const correct     = attempts.filter(a => a.correct).length;
   const score       = interactive ? Math.round((correct / interactive) * 100) : 0;
-  const avgScore    = sessions.length
-    ? Math.round(sessions.reduce((sum, s) => sum + s.score, 0) / sessions.length)
-    : 0;
+  const avgScore    = sessions.length ? Math.round(sessions.reduce((sum, s) => sum + s.score, 0) / sessions.length) : 0;
 
-  // Per-step correctness across filtered sessions
-  const stepMap = {};
-  attempts.forEach(a => {
-    if (!stepMap[a.fi]) stepMap[a.fi] = { correct: 0, total: 0, label: stepLabel(a.fi) };
-    stepMap[a.fi].total++;
-    if (a.correct) stepMap[a.fi].correct++;
-  });
+  // ── Utbildningskort ──
+  const trainingCards = TRAININGS.map(t => `
+    <div class="train-card ${t.id === ADMIN_TRAINING ? 'active' : ''}" data-train="${t.id}">
+      <div class="train-status ${t.live ? 'live' : ''}">${t.status}</div>
+      <div class="train-name">${escapeHtml(t.name)}</div>
+      <div class="train-desc">${escapeHtml(t.desc)}</div>
+      ${t.id === ADMIN_TRAINING ? '<div class="train-selected">✓ Vald</div>' : '<button class="btn btn-secondary btn-sm" data-select-train="' + t.id + '">Välj</button>'}
+    </div>`).join('');
 
-  const stepRows = Object.entries(stepMap)
-    .sort((a, b) => Number(a[0]) - Number(b[0]))
-    .map(([fi, d]) => {
-      const pct = Math.round((d.correct / d.total) * 100);
-      const cls = pct >= 75 ? 'ok' : pct >= 50 ? '' : 'bad';
-      return `<tr>
-        <td>${d.label}</td>
-        <td>${d.total}</td>
-        <td>${d.correct}</td>
-        <td><div class="pct-bar ${cls}"><div class="bar"><span style="width:${pct}%"></span></div><div class="num">${pct}%</div></div></td>
-      </tr>`;
-    }).join('');
+  // ── Kundkort (skapade kundlänkar) ──
+  const custCards = customers.length ? customers.map(c => {
+    const link = customerLink(c.code, c.name);
+    const n = allSessions.filter(s => (s.code || '').toUpperCase() === c.code.toUpperCase()).length;
+    return `
+    <div class="cust-card">
+      <div class="cust-main">
+        <div class="cust-name">${escapeHtml(c.name)}</div>
+        <div class="cust-meta">Kod <code>${escapeHtml(c.code)}</code> · skapad ${new Date(c.createdAt).toLocaleDateString('sv-SE')} · ${n} genomförda</div>
+        <div class="cust-link">
+          <input type="text" readonly value="${escapeHtml(link)}">
+          <button class="btn btn-secondary btn-sm" data-copy="${escapeHtml(link)}">Kopiera länk</button>
+        </div>
+      </div>
+      <div class="cust-actions">
+        <button class="btn btn-primary btn-sm" data-xlsx-code="${escapeHtml(c.code)}" data-xlsx-name="${escapeHtml(c.name)}">Statistik (Excel)</button>
+        <button class="icon-btn cust-del" data-del="${escapeHtml(c.code)}" title="Ta bort kund">🗑</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="cust-empty">Inga kunder ännu. Skapa en kundlänk ovan så dyker den upp här.</div>';
 
+  // ── Genomförda sessioner ──
   const sessionRows = sessions.map(s => `<tr>
-    <td>${s.name}</td>
-    <td>${s.company || '—'}</td>
-    <td>${s.code || ''}</td>
-    <td>${new Date(s.completedAt).toLocaleString('sv-SE')}</td>
-    <td><strong>${s.score}%</strong></td>
-  </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;padding:24px;color:#6B7280;">Inga genomförda sessioner ännu för detta urval.</td></tr>';
-
-  // Per-company overview (always shows all companies)
-  const companyRows = companies.map(c => {
-    const cs = allSessions.filter(s => s.companyId === c.id);
-    const cAvg = cs.length ? Math.round(cs.reduce((s, x) => s + x.score, 0) / cs.length) : 0;
-    const utilPct = c.seats ? Math.round((cs.length / c.seats) * 100) : 0;
-    const isActive = ADMIN_FILTER === c.id;
-    return `<tr ${isActive ? 'style="background:#F4EBFB;"' : ''}>
-      <td><strong>${c.name}</strong><div style="font-size:11px;color:#6B7280;">${c.code}</div></td>
-      <td>${cs.length} / ${c.seats || '∞'}</td>
-      <td>${utilPct}%</td>
-      <td>${cAvg}%</td>
-      <td>${c.contractEnd || '—'}</td>
-      <td>
-        <button class="btn btn-secondary btn-sm" data-filter="${c.id}">Visa</button>
-      </td>
-    </tr>`;
-  }).join('');
-
-  const filterLabel = ADMIN_FILTER === 'all'
-    ? 'Alla företag'
-    : (companyById(ADMIN_FILTER)?.name || ADMIN_FILTER);
+    <td>${escapeHtml(s.name)}</td>
+    <td>${escapeHtml(s.company || '—')}</td>
+    <td>${escapeHtml(s.code || '')}</td>
+    <td>${(s.stepsDone || 0)}/${(s.stepsTotal || totalSteps())}</td>
+    <td>${s.completedAt ? 'Sant' : 'Falskt'}</td>
+    <td>${s.startedAt ? new Date(s.startedAt).toLocaleString('sv-SE') : '—'}</td>
+  </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:24px;color:#6B7280;">Inga genomförda sessioner ännu i denna webbläsare.</td></tr>';
 
   container.innerHTML = `
     <div class="admin-wrap">
-      <div class="admin-head">
-        <div style="display:flex;align-items:center;gap:12px;">
+      <div class="admin-topbar">
+        <div class="admin-brand">
           <div class="logo-mark">W</div>
           <div>
-            <h1 style="margin:0;">Admin – WTW Premium Motor</h1>
-            <div style="font-size:13px;color:#6B7280;">Statistik per kundföretag</div>
+            <div class="admin-title">WTW Admin</div>
+            <div class="admin-sub">Utbildningskonsol</div>
           </div>
         </div>
-        <div class="admin-actions">
-          <select id="adm-filter" class="adm-select">
-            <option value="all">Alla företag</option>
-            ${companies.map(c => `<option value="${c.id}" ${ADMIN_FILTER === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
-          </select>
-          <button id="adm-csv" class="btn btn-primary">Exportera CSV</button>
-          <button id="adm-clear" class="btn btn-ghost">Rensa data</button>
-        </div>
+        <button id="adm-lock" class="btn btn-ghost btn-sm">Lås konsolen</button>
       </div>
 
-      <div style="font-size:13px;color:#6B7280;margin-bottom:14px;">
-        Visar: <strong style="color:#582C83;">${filterLabel}</strong>
-      </div>
-
-      <div class="stat-grid">
-        ${statCard('Sessioner', sessions.length)}
-        ${statCard('Snittresultat', avgScore + '%')}
-        ${statCard('Frågesvar totalt', interactive)}
-        ${statCard('Andel rätt', score + '%')}
-      </div>
-
+      <!-- 1. Utbildningar -->
       <div class="admin-section">
-        <h2>Kundföretag</h2>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead><tr>
-              <th>Företag</th>
-              <th>Sessioner / platser</th>
-              <th>Nyttjandegrad</th>
-              <th>Snittresultat</th>
-              <th>Avtal t.o.m.</th>
-              <th></th>
-            </tr></thead>
-            <tbody>${companyRows || '<tr><td colspan="6">Inga företag registrerade.</td></tr>'}</tbody>
-          </table>
+        <div class="admin-section-head">
+          <h2>Utbildningar</h2>
+          <a class="btn btn-primary btn-sm" href="${BUILDER_URL}" target="_blank" rel="noopener">+ Skapa ny utbildning</a>
         </div>
+        <div class="train-grid">${trainingCards}</div>
       </div>
 
+      <!-- 2. Kunder & länkar -->
       <div class="admin-section">
-        <h2>Genomförda sessioner – ${filterLabel}</h2>
-        <div style="overflow-x:auto;">
+        <div class="admin-section-head">
+          <h2>Kunder &amp; länkar</h2>
+          <span class="admin-ctx">${escapeHtml(training.name)}</span>
+        </div>
+        <form id="cust-form" class="cust-form">
+          <input id="cust-name" type="text" placeholder="Kundens namn (t.ex. Volvo Lastvagnar)" autocomplete="off">
+          <input id="cust-code" type="text" placeholder="Kortkod (t.ex. VOLVO2026)" autocomplete="off" style="text-transform:uppercase">
+          <button class="btn btn-primary" type="submit">Skapa kundlänk</button>
+        </form>
+        <div class="cust-hint">Länken är delbar direkt (koden ligger i länken). Framtida format med egen domän: <code>wtwgruppen.se/motor-utbildning/kundkod</code></div>
+        <div class="cust-list">${custCards}</div>
+      </div>
+
+      <!-- 3. Statistik -->
+      <div class="admin-section">
+        <div class="admin-section-head">
+          <h2>Statistik</h2>
+          <div class="admin-actions">
+            <button id="adm-xlsx" class="btn btn-primary btn-sm">Ladda ner Excel (alla)</button>
+            <button id="adm-clear" class="btn btn-ghost btn-sm">Rensa data</button>
+          </div>
+        </div>
+        <div class="admin-note">⚠️ Statistiken läses från denna webbläsares lokala lagring – för central data från alla kunder krävs en backend (kan kopplas på senare).</div>
+        <div class="stat-grid">
+          ${statCard('Genomförda sessioner', sessions.length)}
+          ${statCard('Snittresultat', avgScore + '%')}
+          ${statCard('Frågesvar totalt', interactive)}
+          ${statCard('Andel rätt', score + '%')}
+        </div>
+        <div style="overflow-x:auto;margin-top:6px;">
           <table>
             <thead><tr>
               <th>Namn</th>
-              <th>Företag</th>
+              <th>Kund</th>
               <th>Kod</th>
+              <th>Steg genomförda</th>
               <th>Slutförd</th>
-              <th>Resultat</th>
+              <th>Startade</th>
             </tr></thead>
             <tbody>${sessionRows}</tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="admin-section">
-        <h2>Frågeanalys – ${filterLabel}</h2>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead><tr>
-              <th>Steg</th>
-              <th>Försök</th>
-              <th>Rätt</th>
-              <th style="width:240px;">Andel rätt</th>
-            </tr></thead>
-            <tbody>${stepRows || '<tr><td colspan="4" style="text-align:center;padding:24px;color:#6B7280;">Inga frågesvar för detta urval ännu.</td></tr>'}</tbody>
           </table>
         </div>
       </div>
     </div>
   `;
 
-  document.getElementById('adm-filter').addEventListener('change', e => {
-    ADMIN_FILTER = e.target.value;
+  // ── Wiring ──
+  container.querySelectorAll('[data-select-train]').forEach(b =>
+    b.addEventListener('click', () => { ADMIN_TRAINING = b.dataset.selectTrain; renderAdminDashboard(container); }));
+
+  const custForm = document.getElementById('cust-form');
+  custForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('cust-name').value.trim();
+    const code = document.getElementById('cust-code').value.trim().toUpperCase();
+    if (!name || !code) { alert('Fyll i både kundens namn och en kortkod.'); return; }
+    if (!/^[A-ZÅÄÖ0-9-]{3,20}$/.test(code)) { alert('Kortkoden får bara innehålla bokstäver/siffror/bindestreck (3–20 tecken).'); return; }
+    const list = loadCustomers();
+    if (list.some(c => c.code.toUpperCase() === code && c.trainingId === ADMIN_TRAINING)) { alert('Den koden finns redan för den här utbildningen.'); return; }
+    list.push({ trainingId: ADMIN_TRAINING, name, code, createdAt: Date.now() });
+    saveCustomers(list);
     renderAdminDashboard(container);
   });
-  container.querySelectorAll('[data-filter]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      ADMIN_FILTER = btn.dataset.filter;
+
+  container.querySelectorAll('[data-copy]').forEach(b =>
+    b.addEventListener('click', () => {
+      const link = b.dataset.copy;
+      navigator.clipboard?.writeText(link).then(() => { const t = b.textContent; b.textContent = 'Kopierad ✓'; setTimeout(() => b.textContent = t, 1500); })
+        .catch(() => { prompt('Kopiera länken:', link); });
+    }));
+
+  container.querySelectorAll('[data-xlsx-code]').forEach(b =>
+    b.addEventListener('click', () => {
+      const code = b.dataset.xlsxCode, name = b.dataset.xlsxName;
+      const sess = allSessions.filter(s => (s.code || '').toUpperCase() === code.toUpperCase());
+      exportExcel(sess, 'wtw-statistik-' + code.toLowerCase() + '.xlsx');
+    }));
+
+  container.querySelectorAll('[data-del]').forEach(b =>
+    b.addEventListener('click', () => {
+      if (!confirm('Ta bort den här kunden? (Länken slutar inte fungera, men försvinner från listan.)')) return;
+      saveCustomers(loadCustomers().filter(c => !(c.code.toUpperCase() === b.dataset.del.toUpperCase() && c.trainingId === ADMIN_TRAINING)));
       renderAdminDashboard(container);
-    });
-  });
-  document.getElementById('adm-csv').addEventListener('click', exportCSV);
+    }));
+
+  document.getElementById('adm-xlsx').addEventListener('click', () => exportExcel(sessions, 'wtw-statistik-alla.xlsx'));
+  document.getElementById('adm-lock').addEventListener('click', () => location.href = appBaseUrl());
   document.getElementById('adm-clear').addEventListener('click', () => {
-    if (!confirm('Rensa all lokal data? Detta går inte att ångra.')) return;
+    if (!confirm('Rensa all lokal sessionsdata? Detta går inte att ångra.')) return;
     localStorage.removeItem(STORAGE_KEY);
     STATE = defaultState();
     alert('Data rensad.');
@@ -3312,33 +3388,23 @@ function stepLabel(fi) {
   return 'Steg ' + fi;
 }
 
-function exportCSV() {
-  const allSessions = STATE.sessions || [];
-  const sessions = ADMIN_FILTER === 'all'
-    ? allSessions
-    : allSessions.filter(s => s.companyId === ADMIN_FILTER);
-
-  const rows = [['Namn', 'Företag', 'FöretagsID', 'Kod', 'Startad', 'Slutförd', 'Resultat', 'Steg slutförda']];
-  sessions.forEach(s => {
-    rows.push([
-      s.name,
-      s.company,
-      s.companyId || '',
-      s.code,
-      new Date(s.startedAt).toLocaleString('sv-SE'),
-      new Date(s.completedAt).toLocaleString('sv-SE'),
-      s.score + '%',
-      (s.stepsDone || 0) + '/' + (s.stepsTotal || 0)
-    ]);
-  });
-  const csv  = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  const suffix = ADMIN_FILTER === 'all' ? 'alla' : ADMIN_FILTER;
-  a.href = url; a.download = `wtw-statistik-${suffix}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+// Excel-export (.xlsx) med exakt de kolumner WTW vill skicka till kund:
+// Namn, Antal steg genomförda, Startade utbildningen, Slutförd (Sant/Falskt).
+function exportExcel(sessions, filename) {
+  const XLSX = window.XLSX;
+  if (!XLSX) { alert('Excel-biblioteket kunde inte laddas. Kontrollera nätverket och försök igen.'); return; }
+  const header = ['Namn', 'Antal steg genomförda', 'Startade utbildningen', 'Slutförd'];
+  const rows = (sessions || []).map(s => [
+    s.name || '',
+    (s.stepsDone != null ? s.stepsDone : ''),
+    s.startedAt ? new Date(s.startedAt).toLocaleString('sv-SE') : '',
+    s.completedAt ? 'Sant' : 'Falskt'
+  ]);
+  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  ws['!cols'] = [{ wch: 26 }, { wch: 22 }, { wch: 22 }, { wch: 10 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Statistik');
+  XLSX.writeFile(wb, filename || 'wtw-statistik.xlsx');
 }
 
 // ─── Helper ───────────────────────────────────────────────────
@@ -3364,4 +3430,5 @@ if (DEV_MODE) {
 }
 
 loadState();
+applyUrlCustomer();   // injicera ev. kund från ?kund= innan routing
 route();

@@ -1204,7 +1204,68 @@ tr:last-child td { border-bottom: none; }
 .pct-bar.ok .bar > span { background: var(--wtw-success); }
 .pct-bar .num { font-weight: 700; color: var(--wtw-navy); min-width: 45px; text-align: right; }
 
-.admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.admin-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* ----------- Admin-konsol (Utbildningar / Kunder / Statistik) ------------ */
+.admin-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.admin-brand { display: flex; align-items: center; gap: 12px; }
+.admin-title { font-size: 22px; font-weight: 800; color: var(--wtw-navy); line-height: 1.1; }
+.admin-sub { font-size: 12.5px; color: var(--wtw-text-muted); }
+.admin-section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+}
+.admin-section-head h2 { margin: 0; }
+.admin-ctx { font-size: 12.5px; color: var(--wtw-text-muted); }
+.admin-ctx::before { content: 'Vald utbildning: '; opacity: .7; }
+.admin-note {
+  font-size: 12.5px; color: #8a5b00; background: #fff7e6; border: 1px solid #ffe1a6;
+  border-radius: 9px; padding: 9px 13px; margin-bottom: 16px; line-height: 1.45;
+}
+
+/* Utbildningskort */
+.train-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.train-card {
+  border: 1.5px solid var(--wtw-border); border-radius: 12px; padding: 16px;
+  display: flex; flex-direction: column; gap: 6px; background: #fff; transition: border-color .12s, box-shadow .12s;
+}
+.train-card.active { border-color: var(--wtw-purple); box-shadow: 0 4px 14px rgba(127,53,178,.12); }
+.train-status { align-self: flex-start; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--wtw-text-muted); background: #eef0f3; padding: 3px 8px; border-radius: 6px; }
+.train-status.live { color: #1f7a4d; background: #e6f7ee; }
+.train-name { font-weight: 700; font-size: 15px; color: var(--wtw-navy); margin-top: 2px; }
+.train-desc { font-size: 12.5px; color: var(--wtw-text-muted); flex: 1; }
+.train-selected { font-size: 12.5px; font-weight: 700; color: var(--wtw-purple); margin-top: 4px; }
+
+/* Kundformulär + kundkort */
+.cust-form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.cust-form input {
+  font: inherit; font-size: 14px; padding: 10px 13px; border: 1px solid var(--wtw-border);
+  border-radius: 9px; flex: 1; min-width: 190px;
+}
+.cust-form input:focus { outline: none; border-color: var(--wtw-purple); box-shadow: 0 0 0 3px rgba(127,53,178,.12); }
+.cust-hint { font-size: 12px; color: var(--wtw-text-muted); margin-bottom: 16px; }
+.cust-hint code, .admin-note code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 5px; }
+.cust-list { display: flex; flex-direction: column; gap: 12px; }
+.cust-empty { font-size: 13px; color: var(--wtw-text-muted); padding: 18px; text-align: center; background: #fafbfc; border-radius: 10px; }
+.cust-card {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  border: 1px solid var(--wtw-border); border-radius: 12px; padding: 14px 16px; background: #fff; flex-wrap: wrap;
+}
+.cust-main { flex: 1; min-width: 260px; }
+.cust-name { font-weight: 700; font-size: 15px; color: var(--wtw-navy); }
+.cust-meta { font-size: 12.5px; color: var(--wtw-text-muted); margin: 3px 0 8px; }
+.cust-meta code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 5px; }
+.cust-link { display: flex; gap: 8px; align-items: center; }
+.cust-link input {
+  font: inherit; font-size: 12.5px; padding: 7px 10px; border: 1px solid var(--wtw-border);
+  border-radius: 8px; flex: 1; min-width: 200px; color: var(--wtw-text-muted); background: #fafbfc;
+}
+.cust-actions { display: flex; gap: 8px; align-items: center; }
+.icon-btn { border: none; background: transparent; cursor: pointer; font-size: 15px; line-height: 1; padding: 6px 8px; border-radius: 7px; }
+.icon-btn:hover { background: #f0f1f4; }
 
 /* ----------- Hidden util ------------ */
 .hidden { display: none !important; }
