@@ -28,8 +28,18 @@ const COMPANIES = {
     seats: 100
   }
 
-  // ─── Kundföretag (läggs till per kund) ─────────────────────
-  // Kopiera mallen nedan, byt kod/namn/branding och avkommentera.
+  // ─── Kundkoder (en länk för alla – varje kund har sin kortkod) ─
+  // Skapa nya i admin (?admin=1) → "Kopiera koder för publicering"
+  // och klistra in blocken här. base: true ger standardupplevelsen;
+  // namnet används bara i statistiken. Exempel:
+  ,'VOLVO2026': {
+    id: 'kund-volvo2026',
+    base: true,
+    name: 'Volvo Cars',
+    welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken". Pausa när du vill – dina framsteg sparas automatiskt.'
+  }
+
+  // ─── Mall för kundbranding (om ni vill ha "för [Företag]") ──
   // Utelämna "base" för kunder så att kundbranding och
   // "för [Företag]"-raden i headern aktiveras.
   //

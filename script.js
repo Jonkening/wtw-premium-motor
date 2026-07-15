@@ -67,6 +67,38 @@ function applyUrlCustomer() {
   return cust;
 }
 
+// En-länk-modell: kunderna som skapats i admin görs giltiga som inloggningskoder.
+// I ADMINS EGEN webbläsare räcker detta för att testa direkt. För att en kod ska
+// gälla på den delade länken i ALLA webbläsare måste den publiceras i companies.js
+// (tills en backend är på plats – se "Kopiera koder för publicering" i admin).
+function mergeLocalCustomers() {
+  if (typeof COMPANIES === 'undefined') return;
+  loadCustomers().forEach(c => {
+    const code = String(c.code || '').trim().toUpperCase();
+    if (!code || COMPANIES[code]) return;
+    COMPANIES[code] = {
+      id: 'kund-' + code.toLowerCase(),
+      base: true,   // standardupplevelse – koden blir bara giltig
+      name: c.name,
+      code,
+      welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken". Pausa när du vill – dina framsteg sparas automatiskt.'
+    };
+  });
+}
+
+// JS-block för companies.js så nya koder kan publiceras (delas till alla).
+function customersJsBlock(customers) {
+  return (customers || []).map(c => {
+    const code = String(c.code).toUpperCase();
+    return "  ,'" + code + "': {\n" +
+           "    id: 'kund-" + code.toLowerCase() + "',\n" +
+           "    base: true,\n" +
+           "    name: " + JSON.stringify(c.name) + ",\n" +
+           "    welcome: 'Välkommen till WTWs skadeförebyggande utbildning \"Bli en säkrare förare i trafiken\". Pausa när du vill – dina framsteg sparas automatiskt.'\n" +
+           "  }";
+  }).join('\n');
+}
+
 // ─── State ────────────────────────────────────────────────────
 
 const defaultState = () => ({
@@ -3184,6 +3216,7 @@ function renderAdminDashboard(container) {
   const allSessions = STATE.sessions || [];
   const customers   = loadCustomers().filter(c => c.trainingId === ADMIN_TRAINING);
   const training    = TRAININGS.find(t => t.id === ADMIN_TRAINING) || TRAININGS[0];
+  const shareUrl    = appBaseUrl();   // en-länk-modell: själva sajten är länken
 
   // Sessioner för vald utbildning (just nu har vi en utbildning → alla sessioner)
   const sessions = allSessions;
@@ -3202,18 +3235,17 @@ function renderAdminDashboard(container) {
       ${t.id === ADMIN_TRAINING ? '<div class="train-selected">✓ Vald</div>' : '<button class="btn btn-secondary btn-sm" data-select-train="' + t.id + '">Välj</button>'}
     </div>`).join('');
 
-  // ── Kundkort (skapade kundlänkar) ──
+  // ── Kundkort (skapade kortkoder) ──
   const custCards = customers.length ? customers.map(c => {
-    const link = customerLink(c.code, c.name);
     const n = allSessions.filter(s => (s.code || '').toUpperCase() === c.code.toUpperCase()).length;
     return `
     <div class="cust-card">
       <div class="cust-main">
         <div class="cust-name">${escapeHtml(c.name)}</div>
-        <div class="cust-meta">Kod <code>${escapeHtml(c.code)}</code> · skapad ${new Date(c.createdAt).toLocaleDateString('sv-SE')} · ${n} genomförda</div>
-        <div class="cust-link">
-          <input type="text" readonly value="${escapeHtml(link)}">
-          <button class="btn btn-secondary btn-sm" data-copy="${escapeHtml(link)}">Kopiera länk</button>
+        <div class="cust-meta">skapad ${new Date(c.createdAt).toLocaleDateString('sv-SE')} · ${n} genomförda</div>
+        <div class="cust-code-row">
+          <span class="cust-code-badge">${escapeHtml(c.code)}</span>
+          <button class="btn btn-secondary btn-sm" data-copy="${escapeHtml(c.code)}">Kopiera kod</button>
         </div>
       </div>
       <div class="cust-actions">
@@ -3221,7 +3253,7 @@ function renderAdminDashboard(container) {
         <button class="icon-btn cust-del" data-del="${escapeHtml(c.code)}" title="Ta bort kund">🗑</button>
       </div>
     </div>`;
-  }).join('') : '<div class="cust-empty">Inga kunder ännu. Skapa en kundlänk ovan så dyker den upp här.</div>';
+  }).join('') : '<div class="cust-empty">Inga koder ännu. Skapa en kortkod ovan så dyker den upp här.</div>';
 
   // ── Genomförda sessioner ──
   const sessionRows = sessions.map(s => `<tr>
@@ -3255,19 +3287,34 @@ function renderAdminDashboard(container) {
         <div class="train-grid">${trainingCards}</div>
       </div>
 
-      <!-- 2. Kunder & länkar -->
+      <!-- 2. Kunder & koder -->
       <div class="admin-section">
         <div class="admin-section-head">
-          <h2>Kunder &amp; länkar</h2>
+          <h2>Kunder &amp; koder</h2>
           <span class="admin-ctx">${escapeHtml(training.name)}</span>
         </div>
+
+        <div class="share-link">
+          <label>Utbildningens länk – samma för alla kunder</label>
+          <div class="cust-link">
+            <input type="text" readonly value="${escapeHtml(shareUrl)}">
+            <button class="btn btn-secondary btn-sm" data-copy="${escapeHtml(shareUrl)}">Kopiera länk</button>
+          </div>
+          <div class="cust-hint">Dela den här <strong>enda</strong> länken. Varje kund loggar in med sin egen kortkod nedan. Framtida format med egen domän: <code>wtwgruppen.se/motor-utbildning</code></div>
+        </div>
+
         <form id="cust-form" class="cust-form">
           <input id="cust-name" type="text" placeholder="Kundens namn (t.ex. Volvo Lastvagnar)" autocomplete="off">
           <input id="cust-code" type="text" placeholder="Kortkod (t.ex. VOLVO2026)" autocomplete="off" style="text-transform:uppercase">
-          <button class="btn btn-primary" type="submit">Skapa kundlänk</button>
+          <button class="btn btn-primary" type="submit">Skapa kortkod</button>
         </form>
-        <div class="cust-hint">Länken är delbar direkt (koden ligger i länken). Framtida format med egen domän: <code>wtwgruppen.se/motor-utbildning/kundkod</code></div>
+
         <div class="cust-list">${custCards}</div>
+
+        <div class="admin-note">
+          ⚠️ En ny kortkod fungerar direkt i den här webbläsaren, men blir giltig på den delade länken för <strong>alla</strong> först när den publicerats i <code>companies.js</code> (tills en backend är på plats).
+          <button id="adm-copy-codes" class="btn btn-ghost btn-sm" style="margin-left:8px;">Kopiera koder för publicering</button>
+        </div>
       </div>
 
       <!-- 3. Statistik -->
@@ -3314,11 +3361,27 @@ function renderAdminDashboard(container) {
     const code = document.getElementById('cust-code').value.trim().toUpperCase();
     if (!name || !code) { alert('Fyll i både kundens namn och en kortkod.'); return; }
     if (!/^[A-ZÅÄÖ0-9-]{3,20}$/.test(code)) { alert('Kortkoden får bara innehålla bokstäver/siffror/bindestreck (3–20 tecken).'); return; }
+    if (lookupCompany(code) && !loadCustomers().some(c => c.code.toUpperCase() === code)) {
+      alert('Den koden är redan upptagen (t.ex. en baskod). Välj en annan.'); return;
+    }
     const list = loadCustomers();
     if (list.some(c => c.code.toUpperCase() === code && c.trainingId === ADMIN_TRAINING)) { alert('Den koden finns redan för den här utbildningen.'); return; }
     list.push({ trainingId: ADMIN_TRAINING, name, code, createdAt: Date.now() });
     saveCustomers(list);
+    mergeLocalCustomers();   // gör koden giltig direkt i den här webbläsaren
     renderAdminDashboard(container);
+  });
+
+  const copyCodesBtn = document.getElementById('adm-copy-codes');
+  if (copyCodesBtn) copyCodesBtn.addEventListener('click', () => {
+    if (!customers.length) { alert('Skapa minst en kortkod först.'); return; }
+    const block = customersJsBlock(customers);
+    const note = '// Klistra in raderna nedan i data/companies.js, i COMPANIES-objektet\n' +
+                 '// (efter WTW2026-blocket), så blir koderna giltiga på den delade länken.\n';
+    navigator.clipboard?.writeText(block).then(() => {
+      const t = copyCodesBtn.textContent; copyCodesBtn.textContent = 'Kopierat ✓';
+      setTimeout(() => copyCodesBtn.textContent = t, 1600);
+    }).catch(() => prompt('Kopiera och skicka till er utvecklare:', note + block));
   });
 
   container.querySelectorAll('[data-copy]').forEach(b =>
@@ -3414,5 +3477,6 @@ if (DEV_MODE) {
 }
 
 loadState();
-applyUrlCustomer();   // injicera ev. kund från ?kund= innan routing
+applyUrlCustomer();     // bakåtkompatibelt: ev. kund från ?kund=
+mergeLocalCustomers();  // en-länk-modell: admin-skapade koder giltiga i denna webbläsare
 route();
