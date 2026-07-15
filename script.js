@@ -56,6 +56,8 @@ function applyUrlCustomer() {
   const code = String(data.c).trim().toUpperCase();
   const cust = {
     id: 'kund-' + code.toLowerCase(),
+    base: true,   // samma upplevelse som standard – kundens kod blir bara giltig,
+                  // ingen extra branding eller förändrad inloggning
     name: data.n,
     code,
     welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken". Pausa när du vill – dina framsteg sparas automatiskt.'
@@ -149,28 +151,10 @@ function route() {
       renderApp();
     }
   } else {
+    // Kundlänken (?kund=) gör bara kundens kod giltig – inloggningssidan är
+    // exakt som vanligt (ingen förifylld kod, ingen inbjudan-text).
     showView('login');
-    applyLoginCustomerPrefill();
   }
-}
-
-// Förifyll + lås inloggningskoden när appen öppnats via en kundlänk, så att
-// kundens medarbetare bara behöver skriva sitt namn.
-function applyLoginCustomerPrefill() {
-  if (!URL_CUSTOMER) return;
-  const codeEl = document.getElementById('lf-code');
-  if (codeEl) {
-    codeEl.value = URL_CUSTOMER.code;
-    codeEl.readOnly = true;
-    codeEl.classList.add('prefilled');
-  }
-  const lead = document.querySelector('#view-login .lead');
-  if (lead) lead.innerHTML = `Du är inbjuden av <strong>${escapeHtml(URL_CUSTOMER.name)}</strong>. Skriv ditt namn och starta utbildningen <strong>"Bli en säkrare förare i trafiken"</strong>.`;
-  const hint = document.querySelector('#view-login .hint');
-  if (hint) hint.style.display = 'none';
-  if (typeof refreshLoginState === 'function') refreshLoginState();
-  const nameEl = document.getElementById('lf-name');
-  if (nameEl) setTimeout(() => nameEl.focus(), 50);
 }
 
 // ─── Login ────────────────────────────────────────────────────
