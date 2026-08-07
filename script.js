@@ -1839,7 +1839,6 @@ function buildReveal(data, o) {
   panelEl.innerHTML = `
     <div class="reveal-active-empty">
       <span class="rae-icon">👈</span>
-      <span>Klicka på en siffra i bilden för att läsa och lyssna på rådet.</span>
     </div>
     <div class="reveal-active-card" hidden>
       <div class="ra-head">

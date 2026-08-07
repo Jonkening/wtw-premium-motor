@@ -906,7 +906,7 @@ Tack.
         audioSequence: [
           { kind: 'title', text: 'Vinterväglag', src: 'rubrik.mp3', gapAfter: 1.2 },
           { kind: 'body', src: 'brod.mp3', gapAfter: 1.0, lines: [
-            'Vinterperioden i Sverige är lång och väderförutsättningarna kan snabbt variera och medföra ökade risker i trafiken. Vid försämrat väglag krävs ännu större uppmärksamhet av dig som förare att anpassa ditt körsätt och hålla extra avstånd till framförvarande fordon.',
+            'Vinterperioden i Sverige är lång och väderförutsättningarna kan snabbt variera och medföra ökade risker i trafiken. Vid försämrat väglag krävs ännu större uppmärksamhet av dig som förare att anpassa ditt körsätt till rådande situation och hålla extra avstånd till framförvarande fordon.',
             'Undvik om möjligt att köra ditt fordon vid risk för svåra väderförhållanden, särskilt om vädervarningar har gått ut.'
           ] },
 
@@ -992,7 +992,7 @@ Tack.
         audioBase: 'assets/summary/',
         audioSequence: [
           { kind: 'title', text: 'Sammanfattning', src: 'rubrik.mp3', gapAfter: 1.2 },
-          { kind: 'body', src: 's1.mp3', gapAfter: 0.8, lines: [
+          { kind: 'body', src: 's1.mp3', gapAfter: 0.8, lineFracs: [0, 0.373], lines: [
             'Trafiksäkerhet är en ständigt pågående process som kräver kontinuerlig uppmärksamhet och förbättring.',
             'Tekniken utvecklas, nya trafikregler införs och kunskap hos allmänheten behöver löpande uppdateras.'
           ] },
@@ -1006,7 +1006,7 @@ Tack.
           ] },
           { kind: 'body', src: 's4.mp3', gapAfter: 0.8, lines: [
             'Insatser för att förbättra trafiksäkerheten och vägnätet görs kontinuerligt i samarbete mellan myndigheter, organisationer och företag.',
-            'Men i slutändan vilar ändå det enskilt största ansvaret på varje trafikant att individuellt bidra till förbättrad säkerhet.'
+            'Men i slutändan så vilar ändå det enskilt största ansvaret på varje trafikant att individuellt bidra till förbättrad säkerhet.'
           ] },
           { kind: 'body', src: 's5.mp3', gapAfter: 0.3, lines: [
             'Låt oss därför tillsammans arbeta för en framtid där säkerheten på vägarna är av prioritet för samtliga inblandade.'
@@ -1015,7 +1015,7 @@ Tack.
       },
       {
         type: 'embed',
-        heading: 'Film',
+        heading: 'Avslutande film',
         embedSrc: 'https://player.vimeo.com/video/1033246250?h=8d9c267a17',
         embedTitle: 'vimeo-player'
       },
