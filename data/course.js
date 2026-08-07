@@ -124,9 +124,13 @@ const COURSE = [
           ] },
 
           { kind: 'title', text: 'Säkerhetsavstånd', src: 's4-rubrik.mp3', image: 's4-bild.png', gapAfter: 1.4 },
-          { kind: 'body', src: 's4-brod.mp3', gapAfter: 1.0, lines: [
-            'Att hålla ett lämpligt säkerhetsavstånd till fordonet framför ger dig tid att reagera om något oväntat skulle hända.',
-            'Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som regn, snö, dimma, halka eller lågt stående sol.',
+          { kind: 'body', src: 's4-brod1.mp3', gapAfter: 0.4, lines: [
+            'Att hålla ett lämpligt säkerhetsavstånd till fordonet framför ger dig tid att reagera om något oväntat skulle hända.'
+          ] },
+          { kind: 'body', src: 's4-brod2.mp3', gapAfter: 0.4, lines: [
+            'Detta avstånd bör ökas i förhållande till hastigheten samt vid dåliga väderförhållanden som regn, snö, dimma, halka eller lågt stående sol.'
+          ] },
+          { kind: 'body', src: 's4-brod3.mp3', gapAfter: 1.0, lines: [
             'Att inte hålla tillräckligt avstånd till framförvarande fordon är den vanligaste orsaken till påkörningar bakifrån, vilket kan leda till allvarliga skador.'
           ] },
 
