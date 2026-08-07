@@ -135,9 +135,13 @@ const COURSE = [
           ] },
 
           { kind: 'title', text: 'Fordonsunderhåll', src: 's5-rubrik.mp3', image: 's5-bild.png', gapAfter: 1.4 },
-          { kind: 'body', src: 's5-brod.mp3', gapAfter: 1.0, lines: [
-            'Regelbundna kontroller av fordonets underhåll kan förhindra olyckor. Förutom att serva fordonet enligt tillverkarens rekommendationer vilar ett ansvar på dig som förare att kontrollera att fordonet är säkert att framföra.',
-            'Däckens mönsterdjup samt däcktryck är avgörande för fordonets väghållning inklusive bromsförmåga och behöver därför ses över kontinuerligt.',
+          { kind: 'body', src: 's5-brod1.mp3', gapAfter: 0.4, lines: [
+            'Regelbundna kontroller av fordonets underhåll kan förhindra olyckor. Förutom att serva fordonet enligt tillverkarens rekommendationer vilar ett ansvar på dig som förare att kontrollera att fordonet är säkert att framföra.'
+          ] },
+          { kind: 'body', src: 's5-brod2.mp3', gapAfter: 0.4, lines: [
+            'Däckens mönsterdjup samt däcktryck är avgörande för fordonets väghållning inklusive bromsförmåga och behöver därför ses över kontinuerligt.'
+          ] },
+          { kind: 'body', src: 's5-brod3.mp3', gapAfter: 1.0, lines: [
             'Kontrollera även att lyktor och bromsar fungerar som de ska. Samt var noga med att skrapa samtliga rutor för fri sikt och borsta alltid av all snö från fordonet innan färd.'
           ] },
 
