@@ -3063,7 +3063,7 @@ function downloadCertificate() {
     doc.text(txt, cx, y, spacing ? { align: 'center', charSpace: spacing } : { align: 'center' });
   };
 
-  centered('WTW  |  WILLIS PREMIUM MOTOR', 118, 11, 'bold', purple, 1.5);
+  centered('WTW PREMIUM MOTOR', 118, 11, 'bold', purple, 1.5);
   centered('Kursintyg', 172, 34, 'bold', ink);
   centered('Bli en säkrare förare i trafiken', 200, 14, 'normal', gray);
   centered('Detta intygar att', 268, 13, 'normal', slate);
@@ -3080,7 +3080,7 @@ function downloadCertificate() {
 
   centered('har genomfört kursen', 440, 13, 'normal', gray);
   centered('"Bli en säkrare förare i trafiken"', 462, 13, 'italic', gray);
-  centered('– en skadeförebyggande utbildning av WTW | Willis Premium Motor.', 484, 13, 'normal', gray);
+  centered('– en skadeförebyggande utbildning av WTW Premium Motor.', 484, 13, 'normal', gray);
 
   doc.save('Kursintyg - ' + safeName + '.pdf');
 }
@@ -3104,7 +3104,7 @@ function printCertificateFallback(name, company, dateStr, safeName) {
   @media print{body{margin:40px;}}
 </style>
 </head><body>
-<div class="brand">WTW | Willis Premium Motor</div>
+<div class="brand">WTW Premium Motor</div>
 <h1>Kursintyg</h1>
 <div class="sub">Bli en säkrare förare i trafiken</div>
 <p>Detta intygar att</p>
@@ -3115,7 +3115,7 @@ function printCertificateFallback(name, company, dateStr, safeName) {
 </div>
 <p class="statement">har genomfört kursen<br>
 <em>"Bli en säkrare förare i trafiken"</em><br>
-– en skadeförebyggande utbildning av WTW | Willis Premium Motor.</p>
+– en skadeförebyggande utbildning av WTW Premium Motor.</p>
 </body></html>`);
   win.document.close();
   win.focus();
