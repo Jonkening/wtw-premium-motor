@@ -2188,12 +2188,6 @@ tr:last-child td { border-bottom: none; }
     radial-gradient(circle at 70% 70%, rgba(209,36,184,.28), transparent 55%),
     linear-gradient(135deg, #1a0030 0%, var(--wtw-purple-dark) 100%);
 }
-.video-bg-placeholder .placeholder-icon {
-  font-size: 60px;
-  opacity: .35;
-  filter: drop-shadow(0 4px 12px rgba(0,0,0,.4));
-}
-
 .video-caption-overlay {
   position: absolute;
   inset: 0;

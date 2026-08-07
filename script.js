@@ -801,7 +801,6 @@ function renderVideo(step, container, mIdx, sIdx) {
     } else {
       const placeholder = document.createElement('div');
       placeholder.className = 'video-bg-placeholder';
-      placeholder.innerHTML = `<div class="placeholder-icon">🎧</div>`;
       stage.appendChild(placeholder);
     }
 
