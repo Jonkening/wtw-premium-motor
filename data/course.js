@@ -212,23 +212,23 @@ const COURSE = [
 
 1
 00:00:00.300 --> 00:00:05.360
-[fotsteg] Ska jag alltså erkänna att jag skriver och kör?
+Ska jag alltså erkänna att jag sms:ar och kör?
 
 2
-00:00:05.940 --> 00:00:07.600
-[bildtutet]
+00:00:05.940 --> 00:00:09.600
+Vilka är dina anledningar att använda mobil under körning?
 
 3
 00:00:10.820 --> 00:00:11.790
-[skrattar]
+
 
 4
-00:00:11.840 --> 00:00:14.400
-[skrattar] Om jag får ett meddelande kollar jag på telefonen.
+00:00:12.140 --> 00:00:14.400
+Om jag får ett meddelande kollar jag på telefonen.
 
 5
 00:00:14.460 --> 00:00:15.580
-Det är definitivt att skriva.
+Det är definitivt att sms:a.
 
 6
 00:00:15.840 --> 00:00:17.220
@@ -244,15 +244,15 @@ Jag snapchattar och kör ibland.
 
 9
 00:00:20.120 --> 00:00:23.200
-Menar du – tar Snapchats eller tittar på dem?
+Menar du – göra Snapchats eller tittar på dem?
 
 10
 00:00:23.400 --> 00:00:24.220
-Va- tar dem.
+Gör dem.
 
 11
 00:00:24.620 --> 00:00:27.510
-A, att skriva är min huvudsakliga kommunikationsform.
+A, att sms:a är min huvudsakliga kommunikationsform.
 
 12
 00:00:27.520 --> 00:00:29.240
@@ -260,7 +260,7 @@ Tristess, ärligt talat.
 
 13
 00:00:29.260 --> 00:00:32.020
-Och B, ja nej, egentligen bara A. [skrattar]
+Och B, ja nej, egentligen bara A.
 
 14
 00:00:32.040 --> 00:00:34.960
@@ -272,7 +272,7 @@ Passageraren spelar en viktig roll, typ "Å, rött ljus, rött ljus."
 
 16
 00:00:39.600 --> 00:00:44.900
-Om någon du gillar skriver kan du inte bara låta det ligga utan att veta vad de sa.
+Om någon du gillar sms:ar kan du inte bara låta det ligga utan att veta vad de sa.
 
 17
 00:00:45.190 --> 00:00:47.860
@@ -284,7 +284,7 @@ Varje gång tänker jag "Varför gör jag det?" – och fortsätter ändå.
 
 19
 00:00:52.960 --> 00:00:59.140
-Jag vill presentera er för en vän till oss. [stilla musik]
+Jag vill presentera er för en vän till oss.
 
 20
 00:00:59.720 --> 00:01:00.500
@@ -349,19 +349,19 @@ Min pappa fanns inte där för att följa mig i gången när jag gifte mig.
 
 31
 00:01:58.220 --> 00:02:05.970
-[stilla musik]
+
 
 32
 00:02:06.240 --> 00:02:11.080
-Nu när man träffat Jacie, tittar man på henne och ger samma anledningar.
+Nu när ni träffat Jacie, tittar ni på henne och ger samma anledningar.
 
 33
 00:02:14.580 --> 00:02:14.840
-Å.
+
 
 34
 00:02:16.000 --> 00:02:17.300
-[suckar]
+
 
 35
 00:02:17.540 --> 00:02:21.660
@@ -389,7 +389,7 @@ de liv som påverkas av något så dumt.
 
 40
 00:02:53.280 --> 00:02:58.720
-[snifflar]
+
 
 41
 00:02:58.800 --> 00:03:05.400
@@ -406,7 +406,7 @@ Men ni kan verkligen göra skillnad.
 
 43
 00:03:22.860 --> 00:03:26.049
-[stilla musik]
+
 
 44
 00:03:27.269 --> 00:03:30.100
@@ -414,7 +414,7 @@ Tack.
 
 45
 00:03:37.140 --> 00:03:49.600
-[stilla musik]`
+`
       }
     ]
   },
