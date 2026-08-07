@@ -21,7 +21,7 @@ const COMPANIES = {
     id: 'wtw',
     base: true,
     name: 'WTW Premium Motor',
-    welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken". Pausa när du vill – dina framsteg sparas automatiskt.',
+    welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken".',
     tagline: 'Säkrare förare – färre skador',
     contractStart: '2026-01-01',
     contractEnd:   '2026-12-31',
@@ -36,7 +36,7 @@ const COMPANIES = {
     id: 'kund-volvo2026',
     base: true,
     name: 'Volvo Cars',
-    welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken". Pausa när du vill – dina framsteg sparas automatiskt.'
+    welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken".'
   }
 
   // ─── Mall för kundbranding (om ni vill ha "för [Företag]") ──

@@ -60,7 +60,7 @@ function applyUrlCustomer() {
                   // ingen extra branding eller förändrad inloggning
     name: data.n,
     code,
-    welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken". Pausa när du vill – dina framsteg sparas automatiskt.'
+    welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken".'
   };
   if (typeof COMPANIES !== 'undefined') COMPANIES[code] = cust;   // gör inloggningskoden giltig
   URL_CUSTOMER = cust;
@@ -81,7 +81,7 @@ function mergeLocalCustomers() {
       base: true,   // standardupplevelse – koden blir bara giltig
       name: c.name,
       code,
-      welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken". Pausa när du vill – dina framsteg sparas automatiskt.'
+      welcome: 'Välkommen till WTWs skadeförebyggande utbildning "Bli en säkrare förare i trafiken".'
     };
   });
 }
@@ -94,7 +94,7 @@ function customersJsBlock(customers) {
            "    id: 'kund-" + code.toLowerCase() + "',\n" +
            "    base: true,\n" +
            "    name: " + JSON.stringify(c.name) + ",\n" +
-           "    welcome: 'Välkommen till WTWs skadeförebyggande utbildning \"Bli en säkrare förare i trafiken\". Pausa när du vill – dina framsteg sparas automatiskt.'\n" +
+           "    welcome: 'Välkommen till WTWs skadeförebyggande utbildning \"Bli en säkrare förare i trafiken\".'\n" +
            "  }";
   }).join('\n');
 }
