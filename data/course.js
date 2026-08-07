@@ -303,8 +303,11 @@ Hej. Dash.
 Justin. Trevligt att träffas.
 
 24
-00:01:04.330 --> 00:01:15.480
+00:01:04.330 --> 00:01:09.900
 Trevligt. Jag vill berätta vad som hände mig.
+
+24b
+00:01:10.000 --> 00:01:15.480
 När jag var 21, på väg hem från min examen,
 
 25
@@ -313,8 +316,11 @@ körde en förare distraherad av sin telefon
 mot rött ljus in i korsningen.
 
 26
-00:01:23.620 --> 00:01:29.120
+00:01:23.620 --> 00:01:26.700
 En lastbil svängde undan för att missa honom
+
+26b
+00:01:26.800 --> 00:01:29.120
 och körde in i min familjs bil,
 
 27
@@ -322,13 +328,19 @@ och körde in i min familjs bil,
 och kollisionen dödade båda mina föräldrar.
 
 28
-00:01:35.560 --> 00:01:43.010
+00:01:35.560 --> 00:01:40.300
 Jag tillbringade två månader på sjukhus och kämpade för livet,
+
+28b
+00:01:40.400 --> 00:01:43.010
 sedan två månader till på rehab,
 
 29
-00:01:44.260 --> 00:01:54.060
+00:01:44.260 --> 00:01:49.700
 och lärde mig gå, tala och ta hand om mig själv igen.
+
+29b
+00:01:49.800 --> 00:01:54.060
 Jag lever med en delvis förlamad kropp.
 
 30
@@ -368,8 +380,11 @@ men...
 Jag kommer aldrig kolla på telefonen igen.
 
 39
-00:02:43.240 --> 00:02:51.400
+00:02:43.240 --> 00:02:47.900
 Ärligt talat, om jag sitter vid rött och kikar ner –
+
+39b
+00:02:48.000 --> 00:02:51.400
 de liv som påverkas av något så dumt.
 
 40
@@ -377,8 +392,11 @@ de liv som påverkas av något så dumt.
 [snifflar]
 
 41
-00:02:58.800 --> 00:03:13.180
+00:02:58.800 --> 00:03:05.400
 Jag lovar – på min hemresa nu tänker jag inte använda telefonen,
+
+41b
+00:03:05.500 --> 00:03:13.180
 inte imorgon, inte nästa dag – tills det blir en vana att aldrig göra det.
 
 42
