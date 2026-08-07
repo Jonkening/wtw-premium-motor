@@ -1626,7 +1626,7 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
         if (videoEl) { try { videoEl.pause(); } catch (_) {} }
         return;
       }
-      if (audioEl.paused && !audioEl.ended && audioEl.currentTime > 0) {  // pausat klipp → fortsätt
+      if (audioEl.paused && !audioEl.ended) {      // pausat klipp → fortsätt
         playVideo();
         audioEl.play().catch(() => {});
         return;
