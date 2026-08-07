@@ -2954,17 +2954,6 @@ tr:last-child td { border-bottom: none; }
   font-size: 19px; font-weight: 600;
   color: var(--wtw-navy); flex: 1; line-height: 1.2;
 }
-.ra-speak {
-  flex-shrink: 0;
-  width: 34px; height: 34px;
-  border-radius: 50%;
-  background: white;
-  border: 1.5px solid var(--wtw-border);
-  cursor: pointer; font-size: 15px;
-  display: grid; place-items: center;
-  transition: border-color .15s, background .15s;
-}
-.ra-speak:hover { border-color: var(--wtw-purple); background: #FAF7FD; }
 .ra-text { font-size: 15px; line-height: 1.65; color: var(--wtw-text); }
 .reveal-active-card.fade-in { animation: fadeUp .3s ease; }
 

@@ -1842,7 +1842,6 @@ function buildReveal(data, o) {
         <span class="ra-num"></span>
         <span class="ra-icon"></span>
         <div class="ra-title"></div>
-        ${canRead ? '<button type="button" class="ra-speak" aria-label="Lyssna på rådet">🔊</button>' : ''}
       </div>
       <div class="ra-text"></div>
     </div>`;
@@ -1852,9 +1851,7 @@ function buildReveal(data, o) {
   const paIcon  = panelEl.querySelector('.ra-icon');
   const paTitle = panelEl.querySelector('.ra-title');
   const paText  = panelEl.querySelector('.ra-text');
-  const paSpeak = panelEl.querySelector('.ra-speak');
   let activeIdx = -1;
-  if (paSpeak) paSpeak.addEventListener('click', () => { if (activeIdx >= 0) playPoint(points[activeIdx]); });
 
   function showInPanel(i) {
     activeIdx = i;
