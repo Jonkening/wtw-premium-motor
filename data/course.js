@@ -535,7 +535,7 @@ Tack.
         audioBase: 'assets/vidolycka/',
         audioSequence: [
           { kind: 'title', text: 'Vid olycka', src: 'rubrik.mp3', gapAfter: 1.3 },
-          { kind: 'body', src: 'brod.mp3', gapAfter: 1.2, lines: [
+          { kind: 'body', src: 'brod.mp3', gapAfter: 1.2, lineFracs: [0, 0.475], lines: [
             'Att veta hur man agerar i en nödsituation kan vara avgörande för att minska skador och till och med rädda liv. Vid allvarliga skador ring alltid 112.',
             'Om du är involverad i en trafikolycka är det viktigt att kunna påvisa vad som hände, detta ökar din möjlighet till rätt skadeersättning och gör att skaderegleringen går snabbare.'
           ] },

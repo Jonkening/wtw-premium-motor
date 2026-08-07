@@ -1362,12 +1362,17 @@ function renderVideoSequence(step, container, mIdx, sIdx) {
   let clipIdx = -1;
   let lineIdx = -1;
 
-  // Förberäkna radviktning per brödtextklipp (proportionellt mot textlängd)
+  // Förberäkna radviktning per brödtextklipp (proportionellt mot textlängd,
+  // om inte c.lineFracs anger manuella brytpunkter för den klippet).
   seq.forEach(c => {
     if (c.lines && c.lines.length > 1) {
-      const totalChars = c.lines.reduce((s, l) => s + (l.length || 1), 0) || 1;
-      let cum = 0;
-      c._fracs = c.lines.map(l => { const f = cum / totalChars; cum += (l.length || 1); return f; });
+      if (c.lineFracs) {
+        c._fracs = c.lineFracs;
+      } else {
+        const totalChars = c.lines.reduce((s, l) => s + (l.length || 1), 0) || 1;
+        let cum = 0;
+        c._fracs = c.lines.map(l => { const f = cum / totalChars; cum += (l.length || 1); return f; });
+      }
     }
   });
 
