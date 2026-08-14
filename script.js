@@ -73,7 +73,9 @@ function applyUrlCustomer() {
 // (tills en backend är på plats – se "Kopiera koder för publicering" i admin).
 function mergeLocalCustomers() {
   if (typeof COMPANIES === 'undefined') return;
-  loadCustomers().forEach(c => {
+  // Bara koder för den här sajtens egen utbildning ("motor") ska kunna logga in
+  // här. Utbildningar skapade i Utbildningsbyggaren spelas upp där, inte här.
+  loadCustomers().filter(c => !c.trainingId || c.trainingId === 'motor').forEach(c => {
     const code = String(c.code || '').trim().toUpperCase();
     if (!code || COMPANIES[code]) return;
     COMPANIES[code] = {
@@ -3205,17 +3207,32 @@ if (adminLoginForm) {
   });
 }
 
-// Register över tillgängliga utbildningar (i framtiden byggda via Utbildningsbyggaren)
+// Register över tillgängliga utbildningar. "motor" är den här sajtens egen,
+// avancerade utbildning. Övriga kommer från Utbildningsbyggaren – ett separat
+// verktyg med en enklare spelmotor (text/flerval/sant-falskt). De två går inte
+// att spela upp i varandras motorer, så byggda utbildningar visas här bara som
+// referens med länk vidare, utan kundkoder/statistik (det hanteras i byggaren).
 const BUILDER_URL = 'https://jonkening.github.io/utbildningsbyggare/';
-const TRAININGS = [
-  { id: 'motor', name: 'Bli en säkrare förare i trafiken', desc: 'Skadeförebyggande motorutbildning · 9 moduler', status: 'Publicerad', live: true }
-];
+const PUBLISHED_TRAININGS_KEY = 'wtw_published_trainings_v1';   // delad lagring, samma origin som byggaren
+function loadPublishedTrainings() {
+  try { return JSON.parse(localStorage.getItem(PUBLISHED_TRAININGS_KEY)) || []; } catch (_) { return []; }
+}
+function getTrainings() {
+  const builderTrainings = loadPublishedTrainings().map(t => ({
+    id: t.id, name: t.name, desc: t.desc, status: 'Från Utbildningsbyggaren', live: false, builder: true
+  }));
+  return [
+    { id: 'motor', name: 'Bli en säkrare förare i trafiken', desc: 'Skadeförebyggande motorutbildning · 9 moduler', status: 'Publicerad', live: true },
+    ...builderTrainings
+  ];
+}
 let ADMIN_TRAINING = 'motor';   // vald utbildning i konsolen
 
 function renderAdminDashboard(container) {
   const allSessions = STATE.sessions || [];
+  const trainings   = getTrainings();
   const customers   = loadCustomers().filter(c => c.trainingId === ADMIN_TRAINING);
-  const training    = TRAININGS.find(t => t.id === ADMIN_TRAINING) || TRAININGS[0];
+  const training    = trainings.find(t => t.id === ADMIN_TRAINING) || trainings[0];
   const shareUrl    = appBaseUrl();   // en-länk-modell: själva sajten är länken
 
   // Sessioner för vald utbildning (just nu har vi en utbildning → alla sessioner)
@@ -3227,7 +3244,7 @@ function renderAdminDashboard(container) {
   const avgScore    = sessions.length ? Math.round(sessions.reduce((sum, s) => sum + s.score, 0) / sessions.length) : 0;
 
   // ── Utbildningskort ──
-  const trainingCards = TRAININGS.map(t => `
+  const trainingCards = trainings.map(t => `
     <div class="train-card ${t.id === ADMIN_TRAINING ? 'active' : ''}" data-train="${t.id}">
       <div class="train-status ${t.live ? 'live' : ''}">${t.status}</div>
       <div class="train-name">${escapeHtml(t.name)}</div>
@@ -3287,6 +3304,19 @@ function renderAdminDashboard(container) {
         <div class="train-grid">${trainingCards}</div>
       </div>
 
+      ${training.builder ? `
+      <!-- Byggd i Utbildningsbyggaren: annan spelmotor, hanteras där – inga kundkoder/statistik här -->
+      <div class="admin-section">
+        <div class="admin-section-head">
+          <h2>${escapeHtml(training.name)}</h2>
+          <span class="admin-ctx">Från Utbildningsbyggaren</span>
+        </div>
+        <div class="admin-note">
+          Den här utbildningen är skapad i Utbildningsbyggaren, ett separat verktyg med en enklare spelmotor (text, flerval, sant/falskt). Den kan inte spelas upp här på samma sätt som "Bli en säkrare förare i trafiken" – öppna den i Utbildningsbyggaren för att redigera, förhandsgranska eller dela den.
+        </div>
+        <a class="btn btn-primary btn-sm" href="${BUILDER_URL}?course=${encodeURIComponent(training.id)}" target="_blank" rel="noopener">Öppna i Utbildningsbyggaren</a>
+      </div>
+      ` : `
       <!-- 2. Kunder & koder -->
       <div class="admin-section">
         <div class="admin-section-head">
@@ -3347,6 +3377,7 @@ function renderAdminDashboard(container) {
           </table>
         </div>
       </div>
+      `}
     </div>
   `;
 
@@ -3355,7 +3386,7 @@ function renderAdminDashboard(container) {
     b.addEventListener('click', () => { ADMIN_TRAINING = b.dataset.selectTrain; renderAdminDashboard(container); }));
 
   const custForm = document.getElementById('cust-form');
-  custForm.addEventListener('submit', e => {
+  if (custForm) custForm.addEventListener('submit', e => {
     e.preventDefault();
     const name = document.getElementById('cust-name').value.trim();
     const code = document.getElementById('cust-code').value.trim().toUpperCase();
@@ -3405,9 +3436,11 @@ function renderAdminDashboard(container) {
       renderAdminDashboard(container);
     }));
 
-  document.getElementById('adm-xlsx').addEventListener('click', () => exportExcel(sessions, 'wtw-statistik-alla.xlsx'));
+  const xlsxBtn = document.getElementById('adm-xlsx');
+  if (xlsxBtn) xlsxBtn.addEventListener('click', () => exportExcel(sessions, 'wtw-statistik-alla.xlsx'));
   document.getElementById('adm-lock').addEventListener('click', () => location.href = appBaseUrl());
-  document.getElementById('adm-clear').addEventListener('click', () => {
+  const clearBtn = document.getElementById('adm-clear');
+  if (clearBtn) clearBtn.addEventListener('click', () => {
     if (!confirm('Rensa all lokal sessionsdata? Detta går inte att ångra.')) return;
     localStorage.removeItem(STORAGE_KEY);
     STATE = defaultState();
